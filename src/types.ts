@@ -6,6 +6,14 @@ export type TrackingMode = 'all' | 'tracked-only';
 
 export type FileNamingMode = 'date' | 'sequence';
 
+export type ArchiveFileName = 'auto-archive.md' | 'manual-archive.md';
+
+export interface VersionArchiveRef {
+	file: ArchiveFileName;
+	offset: number;
+	length: number;
+}
+
 export interface VersionMeta {
 	id: string;
 	kind: VersionKind;
@@ -14,6 +22,7 @@ export interface VersionMeta {
 	createdAt: string;
 	hash: string;
 	size: number;
+	archive?: VersionArchiveRef;
 }
 
 export interface DocHistoryMeta {
@@ -31,12 +40,14 @@ export interface SaveVersionOptions {
 	label?: string;
 	description?: string;
 	namingMode?: FileNamingMode;
+	manualKeepSeparateCount?: number;
 }
 
 export interface SaveVersionResult {
 	saved: boolean;
 	reason?: 'duplicate' | 'unsupported';
 	version?: VersionMeta;
+	standaloneAutoCount?: number;
 }
 
 export interface VersionCountSummary {
@@ -49,6 +60,8 @@ export interface MetinGitiSettings {
 	language: LanguagePreference;
 	autoBackupEnabled: boolean;
 	autoBackupIntervalMinutes: number;
+	autoBackupNotifyThreshold: number;
+	manualKeepSeparateCount: number;
 	trackingMode: TrackingMode;
 	trackedFiles: string[];
 	namingFormat: FileNamingMode;

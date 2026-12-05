@@ -1,4 +1,4 @@
-import { App, TAbstractFile, TFile, TFolder } from 'obsidian';
+import { App, Notice, TAbstractFile, TFile, TFolder } from 'obsidian';
 import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
 import { TrackingMode } from '../types';
@@ -16,11 +16,13 @@ export class AutoBackupManager {
 
 	private enabled: boolean;
 	private intervalMs: number;
+	private notifyThreshold: number;
 	private trackingMode: TrackingMode;
 	private trackedFiles: Set<string>;
 	private timers: Map<string, number> = new Map();
 	private suppressedUntil: Map<string, number> = new Map();
 	private restoredHashes: Map<string, string> = new Map();
+	private lastNotifiedThresholdMultiple: Map<string, number> = new Map();
 	private runningFiles: Set<string> = new Set();
 	private lastBackupDate: Date | null = null;
 
@@ -30,6 +32,7 @@ export class AutoBackupManager {
 		statusEl: HTMLElement,
 		enabled: boolean,
 		intervalMinutes: number,
+		notifyThreshold: number,
 		trackingMode: TrackingMode,
 		trackedFiles: string[],
 		onBackupSaved?: () => void,
@@ -40,6 +43,7 @@ export class AutoBackupManager {
 		this.onBackupSaved = onBackupSaved;
 		this.enabled = enabled;
 		this.intervalMs = Math.max(1, intervalMinutes) * 60 * 1000;
+		this.notifyThreshold = Math.max(1, notifyThreshold);
 		this.trackingMode = trackingMode;
 		this.trackedFiles = new Set(trackedFiles);
 		this.statusEl.addClass('mg-status-bar');
@@ -52,11 +56,13 @@ export class AutoBackupManager {
 	configure(
 		enabled: boolean,
 		intervalMinutes: number,
+		notifyThreshold: number,
 		trackingMode: TrackingMode,
 		trackedFiles: string[],
 	): void {
 		this.enabled = enabled;
 		this.intervalMs = Math.max(1, intervalMinutes) * 60 * 1000;
+		this.notifyThreshold = Math.max(1, notifyThreshold);
 		this.trackingMode = trackingMode;
 		this.trackedFiles = new Set(trackedFiles);
 
@@ -117,6 +123,11 @@ export class AutoBackupManager {
 		this.clearTimerForFile(filePath);
 		this.suppressedUntil.delete(filePath);
 		this.restoredHashes.delete(filePath);
+		this.lastNotifiedThresholdMultiple.delete(filePath);
+	}
+
+	resetNotifyThreshold(filePath: string): void {
+		this.lastNotifiedThresholdMultiple.delete(filePath);
 	}
 
 	/**
@@ -186,6 +197,7 @@ export class AutoBackupManager {
 		this.clearAllTimers();
 		this.suppressedUntil.clear();
 		this.restoredHashes.clear();
+		this.lastNotifiedThresholdMultiple.clear();
 		this.runningFiles.clear();
 	}
 
@@ -288,11 +300,42 @@ export class AutoBackupManager {
 			if (result.saved) {
 				this.recordBackupTime(new Date());
 				this.onBackupSaved?.();
+				this.maybeNotifyAutoThreshold(
+					filePath,
+					result.standaloneAutoCount,
+				);
 			}
 		} catch (error) {
 			console.error('Metin Giti otomatik yedekleme hatası:', error);
 		} finally {
 			this.runningFiles.delete(filePath);
 		}
+	}
+
+	private maybeNotifyAutoThreshold(
+		filePath: string,
+		standaloneAutoCount?: number,
+	): void {
+		if (standaloneAutoCount === undefined || standaloneAutoCount <= 0) {
+			return;
+		}
+		const threshold = Math.max(1, this.notifyThreshold);
+		if (
+			standaloneAutoCount < threshold ||
+			standaloneAutoCount % threshold !== 0
+		) {
+			return;
+		}
+		const lastNotified =
+			this.lastNotifiedThresholdMultiple.get(filePath) ?? 0;
+		if (standaloneAutoCount <= lastNotified) {
+			return;
+		}
+		this.lastNotifiedThresholdMultiple.set(filePath, standaloneAutoCount);
+		new Notice(
+			t('noticeAutoBackupThresholdReached', {
+				count: standaloneAutoCount,
+			}),
+		);
 	}
 }

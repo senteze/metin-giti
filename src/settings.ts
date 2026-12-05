@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS: MetinGitiSettings = {
 	language: 'auto',
 	autoBackupEnabled: false,
 	autoBackupIntervalMinutes: 2,
+	autoBackupNotifyThreshold: 10,
+	manualKeepSeparateCount: 5,
 	trackingMode: 'all',
 	trackedFiles: [],
 	namingFormat: 'date',
@@ -70,6 +72,18 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 					type: 'number',
 					key: 'autoBackupIntervalMinutes',
 					placeholder: '2',
+					min: 1,
+					step: 1,
+				},
+			},
+			{
+				name: t('settingAutoNotifyThresholdName'),
+				desc: t('settingAutoNotifyThresholdDesc'),
+				visible: () => this.plugin.settings.autoBackupEnabled,
+				control: {
+					type: 'number',
+					key: 'autoBackupNotifyThreshold',
+					placeholder: '10',
 					min: 1,
 					step: 1,
 				},
@@ -130,6 +144,17 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				},
 			},
 			{
+				name: t('settingManualKeepCountName'),
+				desc: t('settingManualKeepCountDesc'),
+				control: {
+					type: 'number',
+					key: 'manualKeepSeparateCount',
+					placeholder: '5',
+					min: 1,
+					step: 1,
+				},
+			},
+			{
 				name: t('settingExplorerBadgesName'),
 				desc: t('settingExplorerBadgesDesc'),
 				control: {
@@ -160,12 +185,25 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				this.refreshUI();
 				break;
 			case 'autoBackupIntervalMinutes': {
-				const parsed =
-					typeof value === 'number'
-						? Math.floor(value)
-						: Number.parseInt(String(value), 10);
-				if (!Number.isNaN(parsed) && parsed >= 1) {
+				const parsed = this.parsePositiveInt(value);
+				if (parsed !== null) {
 					this.plugin.settings.autoBackupIntervalMinutes = parsed;
+					await this.plugin.saveSettings();
+				}
+				break;
+			}
+			case 'autoBackupNotifyThreshold': {
+				const parsed = this.parsePositiveInt(value);
+				if (parsed !== null) {
+					this.plugin.settings.autoBackupNotifyThreshold = parsed;
+					await this.plugin.saveSettings();
+				}
+				break;
+			}
+			case 'manualKeepSeparateCount': {
+				const parsed = this.parsePositiveInt(value);
+				if (parsed !== null) {
+					this.plugin.settings.manualKeepSeparateCount = parsed;
 					await this.plugin.saveSettings();
 				}
 				break;
@@ -186,6 +224,17 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 			default:
 				break;
 		}
+	}
+
+	private parsePositiveInt(value: unknown): number | null {
+		const parsed =
+			typeof value === 'number'
+				? Math.floor(value)
+				: Number.parseInt(String(value), 10);
+		if (Number.isNaN(parsed) || parsed < 1) {
+			return null;
+		}
+		return parsed;
 	}
 
 	private refreshUI(): void {
@@ -248,9 +297,30 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 							),
 						)
 						.onChange(async (value) => {
-							const parsed = Number.parseInt(value, 10);
-							if (!Number.isNaN(parsed) && parsed >= 1) {
+							const parsed = this.parsePositiveInt(value);
+							if (parsed !== null) {
 								this.plugin.settings.autoBackupIntervalMinutes =
+									parsed;
+								await this.plugin.saveSettings();
+							}
+						}),
+				);
+
+			new Setting(containerEl)
+				.setName(t('settingAutoNotifyThresholdName'))
+				.setDesc(t('settingAutoNotifyThresholdDesc'))
+				.addText((text) =>
+					text
+						.setPlaceholder('10')
+						.setValue(
+							String(
+								this.plugin.settings.autoBackupNotifyThreshold,
+							),
+						)
+						.onChange(async (value) => {
+							const parsed = this.parsePositiveInt(value);
+							if (parsed !== null) {
+								this.plugin.settings.autoBackupNotifyThreshold =
 									parsed;
 								await this.plugin.saveSettings();
 							}
@@ -290,6 +360,25 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 						this.plugin.settings.namingFormat =
 							value as FileNamingMode;
 						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName(t('settingManualKeepCountName'))
+			.setDesc(t('settingManualKeepCountDesc'))
+			.addText((text) =>
+				text
+					.setPlaceholder('5')
+					.setValue(
+						String(this.plugin.settings.manualKeepSeparateCount),
+					)
+					.onChange(async (value) => {
+						const parsed = this.parsePositiveInt(value);
+						if (parsed !== null) {
+							this.plugin.settings.manualKeepSeparateCount =
+								parsed;
+							await this.plugin.saveSettings();
+						}
 					}),
 			);
 

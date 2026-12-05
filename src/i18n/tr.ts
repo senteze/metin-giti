@@ -29,6 +29,12 @@ export const tr = {
 	settingIntervalName: 'Otomatik yedekleme bekleme süresi (dakika)',
 	settingIntervalDesc:
 		'Son değişiklikten sonra otomatik yedek alınmadan önce beklenecek süre (en az 1 dakika).',
+	settingAutoNotifyThresholdName: 'Oto-kayıt bildirim eşiği',
+	settingAutoNotifyThresholdDesc:
+		'Bu sayıda tekil otomatik kayıt biriktiğinde manuel kayıtla arşivlemeniz için bildirim gösterilir.',
+	settingManualKeepCountName: 'Tekil tutulacak son manuel kayıt sayısı',
+	settingManualKeepCountDesc:
+		'Son bu kadar manuel kayıt ayrı dosya olarak kalır; daha eskiler manual-archive.md dosyasına taşınır.',
 	settingTrackingModeName: 'Takip modu',
 	settingTrackingModeDesc:
 		'Otomatik yedeklemenin tüm notlar için mi yoksa yalnızca seçtiğiniz notlar için mi çalışacağını belirleyin.',
@@ -176,6 +182,8 @@ export const tr = {
 	btnBaselineStart: 'Evet, Başlat',
 	noticeMissingManualBaseline:
 		'"{name}" için henüz elle alınmış bir başlangıç sürümü yok. Lütfen önce manuel bir sürüm kaydedin.',
+	noticeAutoBackupThresholdReached:
+		'{count} otomatik kayıt birikti. İstersen manuel kayıt alıp bunları arşivleyebilirsin.',
 } as const;
 
 export type TranslationKey = keyof typeof tr;

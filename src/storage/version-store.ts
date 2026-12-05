@@ -1,5 +1,6 @@
 import { App, TFile, normalizePath } from 'obsidian';
 import {
+	ArchiveFileName,
 	DocHistoryMeta,
 	FileNamingMode,
 	IndexMap,
@@ -10,6 +11,13 @@ import {
 } from '../types';
 import { formatDateTimeLabel } from '../utils/date';
 import { computeContentHash, generateId } from '../utils/hash';
+import {
+	ArchiveAppendItem,
+	buildAppendedArchive,
+	extractArchivedContent,
+	removeArchivedBlock,
+	verifyArchiveBlocks,
+} from './archive-pack';
 
 const ROOT_DIR = '.metin-giti';
 const INDEX_FILE = `${ROOT_DIR}/index.json`;
@@ -21,9 +29,16 @@ export class VersionStore {
 	private queue: Promise<void> = Promise.resolve();
 	private summaryCache: Map<string, VersionCountSummary> = new Map();
 	private trackedCache: Set<string> = new Set();
+	private manualKeepSeparateCount = 5;
 
 	constructor(app: App) {
 		this.app = app;
+	}
+
+	setManualKeepSeparateCount(count: number): void {
+		if (Number.isFinite(count) && count >= 1) {
+			this.manualKeepSeparateCount = Math.floor(count);
+		}
 	}
 
 	/**
@@ -249,6 +264,29 @@ export class VersionStore {
 			if (!docId) {
 				return null;
 			}
+
+			const metaPath = this.getMetaPath(docId);
+			if (await this.app.vault.adapter.exists(metaPath)) {
+				const meta = await this.readDocMeta(docId, file.path);
+				const version = meta.versions.find((v) => v.id === versionId);
+				if (version?.archive) {
+					const archivePath = this.getArchivePath(
+						docId,
+						version.archive.file,
+					);
+					if (!(await this.app.vault.adapter.exists(archivePath))) {
+						return null;
+					}
+					const archiveText =
+						await this.app.vault.adapter.read(archivePath);
+					return extractArchivedContent(
+						archiveText,
+						versionId,
+						version.archive,
+					);
+				}
+			}
+
 			const snapshotPath = this.getSnapshotPath(docId, versionId);
 			if (!(await this.app.vault.adapter.exists(snapshotPath))) {
 				return null;
@@ -322,11 +360,52 @@ export class VersionStore {
 			meta.filePath = file.path;
 			meta.versions.unshift(versionMeta);
 
-			await this.pruneAutoVersions(docId, meta);
+			if (options.kind === 'manual') {
+				const autoToPack = meta.versions
+					.filter((v) => v.kind === 'auto' && !v.archive)
+					.reverse();
+				if (autoToPack.length > 0) {
+					await this.packVersionsIntoArchive(
+						docId,
+						'auto-archive.md',
+						autoToPack,
+					);
+				}
+
+				const keepCount = Math.max(
+					1,
+					options.manualKeepSeparateCount ??
+						this.manualKeepSeparateCount,
+				);
+				const standaloneManuals = meta.versions.filter(
+					(v) => v.kind === 'manual' && !v.archive,
+				);
+				if (standaloneManuals.length > keepCount) {
+					const manualsToPack = standaloneManuals
+						.slice(keepCount)
+						.reverse();
+					await this.packVersionsIntoArchive(
+						docId,
+						'manual-archive.md',
+						manualsToPack,
+					);
+				}
+			} else {
+				await this.pruneAutoVersions(docId, meta);
+			}
+
 			await this.writeDocMeta(docId, meta);
 			this.updateSummaryCache(file.path, meta);
 
-			return { saved: true, version: versionMeta };
+			const standaloneAutoCount = meta.versions.filter(
+				(v) => v.kind === 'auto' && !v.archive,
+			).length;
+
+			return {
+				saved: true,
+				version: versionMeta,
+				standaloneAutoCount,
+			};
 		});
 	}
 
@@ -434,13 +513,46 @@ export class VersionStore {
 			meta.versions.splice(targetIndex, 1);
 			await this.writeDocMeta(docId, meta);
 
-			const hashStillUsed = removed
-				? meta.versions.some((v) => v.hash === removed.hash)
-				: false;
-			if (!hashStillUsed) {
-				const snapshotPath = this.getSnapshotPath(docId, versionId);
-				if (await this.app.vault.adapter.exists(snapshotPath)) {
-					await this.app.vault.adapter.remove(snapshotPath);
+			if (removed?.archive) {
+				const archiveFile = removed.archive.file;
+				const archivePath = this.getArchivePath(docId, archiveFile);
+				if (await this.app.vault.adapter.exists(archivePath)) {
+					const currentText =
+						await this.app.vault.adapter.read(archivePath);
+					const { updatedText, removedStart, removedLength } =
+						removeArchivedBlock(currentText, versionId);
+					if (updatedText.trim().length === 0) {
+						await this.app.vault.adapter.remove(archivePath);
+					} else if (removedLength > 0) {
+						await this.app.vault.adapter.write(
+							archivePath,
+							updatedText,
+						);
+						const removedEnd = removedStart + removedLength;
+						let offsetsChanged = false;
+						for (const v of meta.versions) {
+							if (
+								v.archive?.file === archiveFile &&
+								v.archive.offset >= removedEnd
+							) {
+								v.archive.offset -= removedLength;
+								offsetsChanged = true;
+							}
+						}
+						if (offsetsChanged) {
+							await this.writeDocMeta(docId, meta);
+						}
+					}
+				}
+			} else {
+				const hashStillUsed = removed
+					? meta.versions.some((v) => !v.archive && v.hash === removed.hash)
+					: false;
+				if (!hashStillUsed) {
+					const snapshotPath = this.getSnapshotPath(docId, versionId);
+					if (await this.app.vault.adapter.exists(snapshotPath)) {
+						await this.app.vault.adapter.remove(snapshotPath);
+					}
 				}
 			}
 
@@ -617,8 +729,9 @@ export class VersionStore {
 	): Promise<DocHistoryMeta> {
 		const metaPath = this.getMetaPath(docId);
 		if (await this.app.vault.adapter.exists(metaPath)) {
+			let raw: string | null = null;
 			try {
-				const raw = await this.app.vault.adapter.read(metaPath);
+				raw = await this.app.vault.adapter.read(metaPath);
 				const parsed = JSON.parse(raw) as Partial<DocHistoryMeta>;
 				if (
 					parsed &&
@@ -634,7 +747,11 @@ export class VersionStore {
 					};
 				}
 			} catch {
-				// Fallback to fresh metadata if unreadable
+				// Fallback to fresh metadata after backing up corrupt file
+			}
+
+			if (raw !== null) {
+				await this.backupCorruptMeta(docId, raw);
 			}
 		}
 
@@ -643,6 +760,20 @@ export class VersionStore {
 			filePath,
 			versions: [],
 		};
+	}
+
+	private async backupCorruptMeta(
+		docId: string,
+		rawContent: string,
+	): Promise<void> {
+		try {
+			const corruptPath = normalizePath(
+				`${HISTORY_DIR}/${docId}/meta.json.corrupt-${Date.now()}`,
+			);
+			await this.app.vault.adapter.write(corruptPath, rawContent);
+		} catch {
+			// Best-effort backup; ignore write errors
+		}
 	}
 
 	private async writeDocMeta(
@@ -665,7 +796,7 @@ export class VersionStore {
 		const removed: VersionMeta[] = [];
 
 		for (const version of meta.versions) {
-			if (version.kind === 'manual') {
+			if (version.kind === 'manual' || version.archive) {
 				kept.push(version);
 				continue;
 			}
@@ -692,6 +823,55 @@ export class VersionStore {
 		}
 	}
 
+	private async packVersionsIntoArchive(
+		docId: string,
+		archiveFile: ArchiveFileName,
+		versions: VersionMeta[],
+	): Promise<void> {
+		const items: ArchiveAppendItem[] = [];
+		for (const version of versions) {
+			const snapshotPath = this.getSnapshotPath(docId, version.id);
+			if (!(await this.app.vault.adapter.exists(snapshotPath))) {
+				continue;
+			}
+			const content = await this.app.vault.adapter.read(snapshotPath);
+			items.push({ version, content });
+		}
+
+		if (items.length === 0) {
+			return;
+		}
+
+		const archivePath = this.getArchivePath(docId, archiveFile);
+		const existingText = (await this.app.vault.adapter.exists(archivePath))
+			? await this.app.vault.adapter.read(archivePath)
+			: '';
+
+		const { updatedArchiveText, refs } = buildAppendedArchive(
+			existingText,
+			items,
+			archiveFile,
+		);
+		await this.app.vault.adapter.write(archivePath, updatedArchiveText);
+
+		const writtenText = await this.app.vault.adapter.read(archivePath);
+		const verified = await verifyArchiveBlocks(writtenText, items, refs);
+		if (!verified) {
+			throw new Error(`Archive verification failed for ${archivePath}`);
+		}
+
+		for (const { version } of items) {
+			const ref = refs.get(version.id);
+			if (ref) {
+				version.archive = ref;
+			}
+			const snapshotPath = this.getSnapshotPath(docId, version.id);
+			if (await this.app.vault.adapter.exists(snapshotPath)) {
+				await this.app.vault.adapter.remove(snapshotPath);
+			}
+		}
+	}
+
 	private getDocDir(docId: string): string {
 		return normalizePath(`${HISTORY_DIR}/${docId}`);
 	}
@@ -702,5 +882,12 @@ export class VersionStore {
 
 	private getSnapshotPath(docId: string, versionId: string): string {
 		return normalizePath(`${HISTORY_DIR}/${docId}/${versionId}.md`);
+	}
+
+	private getArchivePath(
+		docId: string,
+		archiveFile: ArchiveFileName,
+	): string {
+		return normalizePath(`${HISTORY_DIR}/${docId}/${archiveFile}`);
 	}
 }

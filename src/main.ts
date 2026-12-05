@@ -31,6 +31,9 @@ export default class MetinGitiPlugin extends Plugin {
 		setLanguagePreference(this.settings.language);
 
 		this.versionStore = new VersionStore(this.app);
+		this.versionStore.setManualKeepSeparateCount(
+			this.settings.manualKeepSeparateCount,
+		);
 		await this.versionStore.initialize();
 
 		const statusBarItemEl = this.addStatusBarItem();
@@ -40,6 +43,7 @@ export default class MetinGitiPlugin extends Plugin {
 			statusBarItemEl,
 			this.settings.autoBackupEnabled,
 			this.settings.autoBackupIntervalMinutes,
+			this.settings.autoBackupNotifyThreshold,
 			this.settings.trackingMode,
 			this.settings.trackedFiles,
 			() => {
@@ -222,9 +226,13 @@ export default class MetinGitiPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		setLanguagePreference(this.settings.language);
+		this.versionStore?.setManualKeepSeparateCount(
+			this.settings.manualKeepSeparateCount,
+		);
 		this.autoBackup?.configure(
 			this.settings.autoBackupEnabled,
 			this.settings.autoBackupIntervalMinutes,
+			this.settings.autoBackupNotifyThreshold,
 			this.settings.trackingMode,
 			this.settings.trackedFiles,
 		);
@@ -440,6 +448,7 @@ export default class MetinGitiPlugin extends Plugin {
 			datePlaceholder,
 			sequencePlaceholder,
 			(savedAt) => {
+				this.autoBackup.resetNotifyThreshold(file.path);
 				this.autoBackup.recordBackupTime(savedAt);
 				void this.refreshTimelineViews();
 				this.explorerBadges.refresh();
@@ -460,6 +469,7 @@ export default class MetinGitiPlugin extends Plugin {
 			});
 
 			if (result.saved && result.version) {
+				this.autoBackup.resetNotifyThreshold(activeFile.path);
 				this.autoBackup.recordBackupTime(new Date());
 				void this.refreshTimelineViews();
 				this.explorerBadges.refresh();

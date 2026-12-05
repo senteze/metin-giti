@@ -31,6 +31,12 @@ export const en: Record<TranslationKey, string> = {
 	settingIntervalName: 'Auto-backup wait time (minutes)',
 	settingIntervalDesc:
 		'Time to wait after the last edit before taking an auto-backup (at least 1 minute).',
+	settingAutoNotifyThresholdName: 'Auto-backup notification threshold',
+	settingAutoNotifyThresholdDesc:
+		'Show a reminder to archive auto-backups with a manual save every time this many standalone auto-backups accumulate.',
+	settingManualKeepCountName: 'Recent manual saves kept separately',
+	settingManualKeepCountDesc:
+		'Keep this many latest manual saves as separate files; older ones are packed into manual-archive.md.',
 	settingTrackingModeName: 'Tracking mode',
 	settingTrackingModeDesc:
 		'Choose whether auto-backup runs for all notes or only the notes you select.',
@@ -178,4 +184,6 @@ export const en: Record<TranslationKey, string> = {
 	btnBaselineStart: 'Yes, Start',
 	noticeMissingManualBaseline:
 		'No manual baseline version saved for "{name}" yet. Please save a manual version first.',
+	noticeAutoBackupThresholdReached:
+		'{count} auto-backups accumulated. You can take a manual save to archive them.',
 };
