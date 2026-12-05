@@ -384,6 +384,23 @@ export class VersionStore {
 		});
 	}
 
+	async getManualVersionCountByPath(filePath: string): Promise<number> {
+		return this.enqueue(async () => {
+			const index = await this.readIndex();
+			const docId = index[filePath];
+			if (!docId) {
+				return 0;
+			}
+			const metaPath = this.getMetaPath(docId);
+			if (!(await this.app.vault.adapter.exists(metaPath))) {
+				return 0;
+			}
+			const meta = await this.readDocMeta(docId, filePath);
+			return meta.versions.filter((version) => version.kind === 'manual')
+				.length;
+		});
+	}
+
 	/**
 	 * Deletes a single version from meta.json and removes its snapshot file
 	 * only if no remaining version shares the same content hash.

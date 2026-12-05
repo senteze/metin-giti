@@ -4,6 +4,7 @@ import { setLanguagePreference, t } from './i18n';
 import { DEFAULT_SETTINGS, MetinGitiSettingTab } from './settings';
 import { VersionStore } from './storage/version-store';
 import { MetinGitiSettings } from './types';
+import { BaselineConfirmModal } from './ui/baseline-confirm-modal';
 import { DeleteHistoryModal } from './ui/delete-history-modal';
 import {
 	CURRENT_SIDE_ID,
@@ -20,6 +21,10 @@ export default class MetinGitiPlugin extends Plugin {
 	private versionStore!: VersionStore;
 	private autoBackup!: AutoBackupManager;
 	private explorerBadges!: FileExplorerBadges;
+	private baselinePromptedPaths: Set<string> = new Set();
+	private isBaselinePromptOpen = false;
+	private isLayoutReady = false;
+	private lastEnteredFilePath: string | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -172,7 +177,9 @@ export default class MetinGitiPlugin extends Plugin {
 		);
 
 		this.app.workspace.onLayoutReady(() => {
+			this.isLayoutReady = true;
 			this.explorerBadges.start();
+			void this.maybePromptBaselineForActiveFile();
 		});
 
 		this.registerEvent(
@@ -199,6 +206,9 @@ export default class MetinGitiPlugin extends Plugin {
 	onunload(): void {
 		this.autoBackup?.destroy();
 		this.explorerBadges?.destroy();
+		this.baselinePromptedPaths.clear();
+		this.isBaselinePromptOpen = false;
+		this.lastEnteredFilePath = null;
 	}
 
 	async loadSettings(): Promise<void> {
@@ -252,6 +262,73 @@ export default class MetinGitiPlugin extends Plugin {
 	private async syncTimelineAndBadges(): Promise<void> {
 		await this.refreshTimelineViews();
 		this.explorerBadges.refresh();
+		if (this.isLayoutReady) {
+			await this.maybePromptBaselineForActiveFile();
+		}
+	}
+
+	private async maybePromptBaselineForActiveFile(): Promise<void> {
+		if (!this.settings.autoBackupEnabled || this.isBaselinePromptOpen) {
+			return;
+		}
+
+		const activeFile = this.app.workspace.getActiveFile();
+		if (
+			!(activeFile instanceof TFile) ||
+			activeFile.extension.toLowerCase() !== 'md'
+		) {
+			this.lastEnteredFilePath = null;
+			return;
+		}
+
+		if (this.lastEnteredFilePath === activeFile.path) {
+			return;
+		}
+		this.lastEnteredFilePath = activeFile.path;
+
+		if (!this.autoBackup.isPathEligibleForAutoBackup(activeFile.path)) {
+			return;
+		}
+
+		const manualCount =
+			await this.versionStore.getManualVersionCountByPath(
+				activeFile.path,
+			);
+		if (manualCount > 0) {
+			return;
+		}
+
+		const currentActive = this.app.workspace.getActiveFile();
+		if (
+			!this.settings.autoBackupEnabled ||
+			this.isBaselinePromptOpen ||
+			!(currentActive instanceof TFile) ||
+			currentActive.path !== activeFile.path
+		) {
+			return;
+		}
+
+		if (this.baselinePromptedPaths.has(activeFile.path)) {
+			new Notice(
+				t('noticeMissingManualBaseline', {
+					name: activeFile.basename,
+				}),
+			);
+			return;
+		}
+
+		this.baselinePromptedPaths.add(activeFile.path);
+		this.isBaselinePromptOpen = true;
+		new BaselineConfirmModal(
+			this.app,
+			activeFile.basename,
+			async () => {
+				await this.openSaveVersionModalForFile(activeFile);
+			},
+			() => {
+				this.isBaselinePromptOpen = false;
+			},
+		).open();
 	}
 
 	private async openFileAndTimeline(file: TFile): Promise<void> {
@@ -342,18 +419,22 @@ export default class MetinGitiPlugin extends Plugin {
 			return;
 		}
 
+		await this.openSaveVersionModalForFile(activeFile);
+	}
+
+	private async openSaveVersionModalForFile(file: TFile): Promise<void> {
 		const [initialMode, sequencePlaceholder] = await Promise.all([
 			this.versionStore.getFileNamingMode(
-				activeFile,
+				file,
 				this.settings.namingFormat,
 			),
-			this.versionStore.getDefaultLabel(activeFile, 'sequence'),
+			this.versionStore.getDefaultLabel(file, 'sequence'),
 		]);
 		const datePlaceholder = formatDateTimeLabel(new Date());
 
 		new SaveVersionModal(
 			this.app,
-			activeFile,
+			file,
 			this.versionStore,
 			initialMode,
 			datePlaceholder,
@@ -428,6 +509,9 @@ export default class MetinGitiPlugin extends Plugin {
 		oldPath: string,
 		newPath: string,
 	): Promise<void> {
+		if (this.baselinePromptedPaths.delete(oldPath)) {
+			this.baselinePromptedPaths.add(newPath);
+		}
 		await this.versionStore.handleRename(oldPath, newPath);
 		const trackedIdx = this.settings.trackedFiles.indexOf(oldPath);
 		if (trackedIdx >= 0) {

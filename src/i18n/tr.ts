@@ -167,6 +167,15 @@ export const tr = {
 	// File Explorer Badges
 	badgeManualCount: '{count} manuel sürüm',
 	badgeAutoCount: '{count} otomatik yedek',
+
+	// Baseline Confirm Modal
+	modalBaselineTitle: 'Sürüm Takibini Başlat',
+	modalBaselineMessage:
+		'"{name}" dosyası için henüz başlangıç kaydı yok. Sürüm takibini başlatmak ister misiniz?',
+	btnBaselineNotNow: 'Şimdi Değil',
+	btnBaselineStart: 'Evet, Başlat',
+	noticeMissingManualBaseline:
+		'"{name}" için henüz elle alınmış bir başlangıç sürümü yok. Lütfen önce manuel bir sürüm kaydedin.',
 } as const;
 
 export type TranslationKey = keyof typeof tr;

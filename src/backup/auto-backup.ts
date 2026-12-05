@@ -189,6 +189,16 @@ export class AutoBackupManager {
 		this.runningFiles.clear();
 	}
 
+	/**
+	 * Returns true if auto-backup is enabled and the given path is eligible for tracking.
+	 */
+	isPathEligibleForAutoBackup(filePath: string): boolean {
+		if (!this.enabled || filePath.startsWith('.metin-giti/')) {
+			return false;
+		}
+		return this.isFileTracked(filePath);
+	}
+
 	private isFileTracked(filePath: string): boolean {
 		if (this.trackingMode === 'all') {
 			return true;

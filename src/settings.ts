@@ -21,7 +21,7 @@ import { normalizeTrackedEntry, resolveVaultItem } from './utils/path';
 
 export const DEFAULT_SETTINGS: MetinGitiSettings = {
 	language: 'auto',
-	autoBackupEnabled: true,
+	autoBackupEnabled: false,
 	autoBackupIntervalMinutes: 2,
 	trackingMode: 'all',
 	trackedFiles: [],

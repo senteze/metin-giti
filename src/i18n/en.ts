@@ -169,4 +169,13 @@ export const en: Record<TranslationKey, string> = {
 	// File Explorer Badges
 	badgeManualCount: '{count} manual version(s)',
 	badgeAutoCount: '{count} auto-backup(s)',
+
+	// Baseline Confirm Modal
+	modalBaselineTitle: 'Start Version Tracking',
+	modalBaselineMessage:
+		'"{name}" does not have a baseline version yet. Would you like to start version tracking?',
+	btnBaselineNotNow: 'Not Now',
+	btnBaselineStart: 'Yes, Start',
+	noticeMissingManualBaseline:
+		'No manual baseline version saved for "{name}" yet. Please save a manual version first.',
 };
