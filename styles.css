@@ -749,6 +749,14 @@
 	flex-shrink: 0;
 }
 
+.mg-tracked-setting-list {
+	margin-top: var(--size-4-1);
+}
+
+.mg-tracked-list-row .setting-item-info {
+	min-width: 0;
+}
+
 .mg-folder-auto-badge {
 	margin-left: auto;
 	display: inline-flex;

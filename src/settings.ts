@@ -95,15 +95,27 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 					this.plugin.settings.trackingMode === 'tracked-only',
 				render: (setting) => {
 					this.configureTrackedPathsSetting(setting);
-					const parentEl = setting.settingEl.parentElement;
-					if (!parentEl) {
-						return;
-					}
-					const listEl = this.renderTrackedPathsList(parentEl);
-					return () => {
-						listEl.remove();
-					};
 				},
+			},
+			{
+				type: 'list',
+				cls: 'mg-tracked-setting-list',
+				emptyState: t('settingTrackedPathsEmpty'),
+				visible: () =>
+					this.plugin.settings.autoBackupEnabled &&
+					this.plugin.settings.trackingMode === 'tracked-only',
+				onDelete: (index) => {
+					const entry = this.plugin.settings.trackedFiles[index];
+					if (entry !== undefined) {
+						void this.removeTrackedPath(entry);
+					}
+				},
+				items: this.plugin.settings.trackedFiles.map((entry) => ({
+					name: entry,
+					render: (itemSetting) => {
+						this.configureTrackedPathListItem(itemSetting, entry);
+					},
+				})),
 			},
 			{
 				name: t('settingNamingFormatName'),
@@ -307,7 +319,8 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 		let pendingPath = '';
 
 		const addEntry = async () => {
-			const normalized = normalizeTrackedEntry(pendingPath);
+			const rawPath = pathInput ? pathInput.getValue() : pendingPath;
+			const normalized = normalizeTrackedEntry(rawPath);
 			if (!normalized) {
 				return;
 			}
@@ -367,6 +380,56 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 			);
 	}
 
+	private isTrackedEntryValid(entry: string): boolean {
+		const resolved = resolveVaultItem(this.app, entry);
+		return (
+			resolved !== null &&
+			!(
+				resolved instanceof TFile &&
+				resolved.extension.toLowerCase() !== 'md'
+			)
+		);
+	}
+
+	private createTrackedEntryLeft(
+		parentEl: HTMLElement,
+		entry: string,
+	): void {
+		const leftEl = parentEl.createDiv({ cls: 'mg-tracked-left' });
+		const isValid = this.isTrackedEntryValid(entry);
+
+		const statusEl = leftEl.createSpan({
+			cls: isValid
+				? 'mg-tracked-status-icon mg-status-ok'
+				: 'mg-tracked-status-icon mg-status-warn',
+		});
+		setIcon(statusEl, isValid ? 'check-circle' : 'alert-circle');
+		const statusTooltip = isValid
+			? t('tooltipAutoBackupConnected')
+			: t('tooltipPathNotFound');
+		statusEl.setAttribute('title', statusTooltip);
+		statusEl.setAttribute('aria-label', statusTooltip);
+
+		leftEl.createSpan({ text: entry, cls: 'mg-tracked-path' });
+	}
+
+	private configureTrackedPathListItem(
+		setting: Setting,
+		entry: string,
+	): void {
+		setting.settingEl.addClass('mg-tracked-list-row');
+		setting.nameEl.empty();
+		this.createTrackedEntryLeft(setting.nameEl, entry);
+
+		setting.addButton((btn) =>
+			btn
+				.setButtonText(t('btnTestTrackedPath'))
+				.onClick(() => {
+					void this.testTrackedPath(entry);
+				}),
+		);
+	}
+
 	private renderTrackedPathsList(containerEl: HTMLElement): HTMLElement {
 		const listEl = containerEl.createDiv({ cls: 'mg-tracked-list' });
 		if (this.plugin.settings.trackedFiles.length === 0) {
@@ -379,29 +442,7 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 
 		for (const entry of this.plugin.settings.trackedFiles) {
 			const itemEl = listEl.createDiv({ cls: 'mg-tracked-item' });
-			const leftEl = itemEl.createDiv({ cls: 'mg-tracked-left' });
-
-			const resolved = resolveVaultItem(this.app, entry);
-			const isValid =
-				resolved !== null &&
-				!(
-					resolved instanceof TFile &&
-					resolved.extension.toLowerCase() !== 'md'
-				);
-
-			const statusEl = leftEl.createSpan({
-				cls: isValid
-					? 'mg-tracked-status-icon mg-status-ok'
-					: 'mg-tracked-status-icon mg-status-warn',
-			});
-			setIcon(statusEl, isValid ? 'check-circle' : 'alert-circle');
-			const statusTooltip = isValid
-				? t('tooltipAutoBackupConnected')
-				: t('tooltipPathNotFound');
-			statusEl.setAttribute('title', statusTooltip);
-			statusEl.setAttribute('aria-label', statusTooltip);
-
-			leftEl.createSpan({ text: entry, cls: 'mg-tracked-path' });
+			this.createTrackedEntryLeft(itemEl, entry);
 
 			const actionsEl = itemEl.createDiv({ cls: 'mg-tracked-actions' });
 
