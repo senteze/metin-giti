@@ -2,37 +2,45 @@
 
 # Metin Giti
 
-**Metin Giti**, Obsidian içindeki tekil Markdown (`.md`) notları için geliştirilmiş; `commit`, `branch`, `merge` gibi teknik Git karmaşası olmadan çalışan, tamamen insan odaklı doğrusal sürüm geçmişi eklentisidir.
+**Git kurmadan, notlarınızın geçmişini tek tıkla güvenle saklayın.** Metin Giti, Obsidian'daki her Markdown notu için sade bir sürüm geçmişi tutar: kaydedin, farkları görün, istediğiniz zaman geri dönün. `commit`, `branch`, `merge` öğrenmenize gerek yok.
 
-## Temel Özellikler
+## Neler Sunar?
 
-- **Hızlı ve Manuel Sürüm Kaydetme**
-  - Sol şerit (ribbon) veya komut paleti üzerinden pencere açmadan tek tıkla **Hızlı Sürüm Kaydet** ile yedek alın ya da özel isim ve açıklamayla **Sürüm Kaydet** kullanın.
-  - Not bazında otomatik isimlendirme tercihi seçin: sıralı numara (`v1, v2, v3...`) veya tarih ve saat (`GG.AA.YYYY SS:DD`).
+### Sürümleri istediğiniz gibi kaydedin
+- **Hızlı Sürüm Kaydet** ile tek tıkla anında kayıt alın (sol şerit veya komut paleti).
+- **Sürüm Kaydet** ile isim ve kısa bir açıklama ekleyin.
+- Not bazında isimlendirmeyi seçin: `v1, v2, v3...` ya da tarih ve saat.
 
-- **Akıllı Otomatik Yedekleme ve Taşınmaya Dayanıklı Takip**
-  - Ayarlanabilir bekleme süresiyle arka planda sessizce çalışır ve durum çubuğunda bilgi gösterir.
-  - Birebir aynı içerikleri tekrar kaydetmez; not başına en fazla 30 otomatik yedek saklar ve manuel kayıtlarınızı asla otomatik silmez.
-  - Eski bir sürüme döndüğünüzde gereksiz otomatik yedek oluşmasını engeller.
-  - **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunda kolay yol önerileri, durum göstergeleri ve **Test Et** butonu sunar; notlarınızı taşısanız veya yeniden adlandırsanız bile takibi korur.
+### Her not için bir zaman çizelgesi
+- Yan panel, kaydedilen tüm sürümleri en yeni en üstte olacak şekilde listeler.
+- Tek tıkla **Eski Haline Dön**. Notunuzda kaydedilmemiş değişiklik varsa önce bir güvenlik kopyası alınır.
+- İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**.
 
-- **Doğrusal Zaman Çizelgesi Paneli**
-  - Kaydedilen tüm sürümleri en yeni en üstte olacak şekilde sürüm adı, tarih-saat ve açıklamasıyla listeler.
-  - Aradaki otomatik yedekleri katlanabilir gruplar halinde toplayarak görsel kalabalığı önler.
-  - **Eski Haline Dön** (mevcut notunuzda kaydedilmemiş değişiklik varsa önce güvenlik yedeği alır), **Dışa Aktar** (aynı klasöre ayrı bir `.md` kopyası oluşturur) ve **Sil** (onay penceresiyle) seçenekleri sunar.
+### Tam olarak neyin değiştiğini görün
+- İki sürümü (veya eski bir sürümü güncel notla) başlık başlık, yan yana ya da tek sütunda karşılaştırın.
+- Kelime düzeyindeki vurgular değişiklikleri kolayca gösterir.
+- Geçmişten sadece bir paragrafa mı ihtiyacınız var? **Parçayı Kopyala** veya **Güncel Dosyaya Al** yeterli.
 
-- **Yan Yana Karşılaştırma ve Parçalı Geri Kazanım**
-  - Herhangi iki sürümü veya eski bir sürümü **Güncel Hal** ile başlık başlık **Yan Yana** ya da **Tek Sütun** görünümünde karşılaştırır.
-  - Kelime bazlı değişiklikleri vurgular, değişmeyen bölümleri gizlemenize, tarafları tek tıkla değiştirmenize ve zaman çizelgesinden doğrudan 2 sürüm seçmenize olanak tanır.
-  - **Parçayı Kopyala** ve **Güncel Dosyaya Al** butonlarıyla sadece istediğiniz bölümleri geri kazanın.
+### Sizi rahatsız etmeyen otomatik kayıt
+- **Varsayılan olarak kapalıdır**; siz istemedikçe kasanıza dokunmaz.
+- Açıkken, henüz geçmişi olmayan bir nota girdiğinizde Metin Giti sürüm takibini başlatmak isteyip istemediğinizi sorar.
+- Oto-kayıtlar birikince (varsayılan 10, ayarlardan değiştirilebilir) manuel kayıt almanız için nazikçe hatırlatır.
+- **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunu seçin. Notları yeniden adlandırsanız ya da taşısanız da takip sürer.
 
-- **Dosya Gezgini Rozetleri ve Güvenli Silme**
-  - Dosya gezgininde sürüm geçmişi bulunan `.md` notlarının yanında canlı sürüm sayısı rozeti (tıklandığında notun zaman çizelgesini açar) ve korunan klasörlerde kalkan ikonu gösterir.
-  - Geçmişi olan bir notu sildiğinizde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneği sunar.
+### Derli toplu bir kasa
+- Oto-kayıtlar anında yazılır (Obsidian beklenmedik kapansa bile güvende kalır), sonraki manuel kayıtta tek bir `auto-archive.md` dosyasında paketlenir.
+- En son manuel kayıtlarınız ayrı dosya olarak kalır (varsayılan 5, ayarlardan değiştirilebilir); daha eskileri `manual-archive.md` dosyasına taşınır.
+- Zaman çizelgesi, karşılaştırma, geri yükleme ve dışa aktarma arşivlenmiş sürümlerde de aynı şekilde çalışır.
+- Her şey gizli `.metin-giti/` klasöründe durur. Notlarınıza ve YAML üst verisine dokunulmaz.
 
-- **Çift Dilli Arayüz (TR / EN) ve Temiz Depolama**
-  - Obsidian dilinize otomatik uyum sağlar veya **Ayarlar → Metin Giti** üzerinden (`Otomatik`, `Türkçe`, `English`) elle seçilebilir.
-  - Notlarınızın YAML üst verisine dokunmaz. Tüm sürüm verilerini masaüstü ve mobilde kasa kökündeki gizli `.metin-giti/` klasöründe düzenli şekilde saklar.
+### Dosya gezgininde küçük rozetler
+- Her notun sağ üst köşesindeki küçük rozet manuel sürüm sayısını gösterir.
+- Küçük bir geçmiş ikonu, son kaydın otomatik olduğunu belirtir; ikon yoksa son kayıt manueldir.
+- Rozete tıklayınca notun zaman çizelgesi açılır.
+- Geçmişi olan bir notu sildiğinizde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneğini siz belirlersiniz.
+
+### Türkçe ve İngilizce
+Obsidian dilinize otomatik uyum sağlar; isterseniz **Ayarlar → Metin Giti** üzerinden değiştirebilirsiniz.
 
 ## Ekran Görüntüleri
 
