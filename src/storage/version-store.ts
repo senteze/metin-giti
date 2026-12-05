@@ -520,10 +520,15 @@ export class VersionStore {
 			}
 		}
 
+		const latestKind = meta.versions[0]?.kind;
 		if (manualCount === 0 && autoCount === 0) {
 			this.summaryCache.delete(filePath);
 		} else {
-			this.summaryCache.set(filePath, { manualCount, autoCount });
+			this.summaryCache.set(filePath, {
+				manualCount,
+				autoCount,
+				latestKind,
+			});
 		}
 	}
 

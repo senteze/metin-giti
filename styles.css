@@ -624,32 +624,63 @@
 /* Sol Dosya Gezgini Sürüm Rozeti */
 .mg-explorer-badge {
 	margin-left: auto;
-	padding: 0 6px;
-	border-radius: var(--radius-s);
-	background-color: var(--background-modifier-hover);
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
+	align-self: flex-start;
+	margin-top: 2px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-width: 14px;
+	height: 14px;
+	padding: 0 4px;
+	border-radius: 999px;
+	background-color: var(--background-modifier-border);
+	border: 1px solid transparent;
+	color: var(--text-normal);
+	font-size: 10px;
 	font-weight: var(--font-semibold);
-	line-height: 1.5;
+	line-height: 1;
 	flex-shrink: 0;
 	cursor: pointer;
-	transition: background-color 120ms ease, color 120ms ease;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease;
+}
+
+.mg-explorer-badge-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.mg-explorer-badge-icon svg {
+	width: 10px;
+	height: 10px;
+}
+
+.mg-explorer-badge-count {
+	line-height: 1;
+}
+
+.mg-explorer-badge-auto-only {
+	background-color: transparent;
+	border-color: var(--text-faint);
+	color: var(--text-muted);
+	font-weight: var(--font-normal);
 }
 
 .mg-explorer-badge:hover,
 .mg-explorer-badge-active {
 	background-color: var(--interactive-accent);
+	border-color: var(--interactive-accent);
 	color: var(--text-on-accent);
 }
 
 .mg-explorer-badge-active {
 	opacity: 1;
 	box-shadow: 0 0 0 1px var(--interactive-accent-hover);
-}
-
-.mg-explorer-badge-auto-only {
-	font-weight: var(--font-normal);
-	opacity: 0.7;
 }
 
 /* Takip Edilen Dosya ve Klasör Listesi */

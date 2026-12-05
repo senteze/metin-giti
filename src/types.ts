@@ -42,6 +42,7 @@ export interface SaveVersionResult {
 export interface VersionCountSummary {
 	manualCount: number;
 	autoCount: number;
+	latestKind?: VersionKind;
 }
 
 export interface MetinGitiSettings {

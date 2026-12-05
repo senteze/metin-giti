@@ -227,16 +227,16 @@ export class FileExplorerBadges {
 			return;
 		}
 
-		const badgeText =
-			summary.manualCount > 0 ? String(summary.manualCount) : '•';
 		const isAutoOnly = summary.manualCount === 0;
+		const isLatestAuto = summary.latestKind === 'auto';
+		const nextState = `${isLatestAuto ? 'auto' : 'manual'}:${summary.manualCount}`;
 		const isActive =
 			activeTimelinePath !== null && filePath === activeTimelinePath;
 		const tooltip = this.formatTooltip(summary);
 
 		if (existing) {
-			if (existing.textContent !== badgeText) {
-				existing.setText(badgeText);
+			if (existing.dataset.mgState !== nextState) {
+				this.renderBadgeContent(existing, summary);
 			}
 			existing.toggleClass(AUTO_ONLY_CLASS, isAutoOnly);
 			existing.toggleClass(ACTIVE_BADGE_CLASS, isActive);
@@ -249,8 +249,8 @@ export class FileExplorerBadges {
 
 		const badgeEl = titleEl.createSpan({
 			cls: isAutoOnly ? `${BADGE_CLASS} ${AUTO_ONLY_CLASS}` : BADGE_CLASS,
-			text: badgeText,
 		});
+		this.renderBadgeContent(badgeEl, summary);
 		badgeEl.toggleClass(ACTIVE_BADGE_CLASS, isActive);
 		badgeEl.setAttribute('title', tooltip);
 		badgeEl.setAttribute('aria-label', tooltip);
@@ -267,6 +267,29 @@ export class FileExplorerBadges {
 				this.onBadgeClick(abstractFile);
 			}
 		});
+	}
+
+	private renderBadgeContent(
+		badgeEl: HTMLElement,
+		summary: VersionCountSummary,
+	): void {
+		const isLatestAuto = summary.latestKind === 'auto';
+		badgeEl.empty();
+		badgeEl.dataset.mgState = `${isLatestAuto ? 'auto' : 'manual'}:${summary.manualCount}`;
+
+		if (isLatestAuto) {
+			const iconEl = badgeEl.createSpan({
+				cls: 'mg-explorer-badge-icon',
+			});
+			setIcon(iconEl, 'history');
+		}
+
+		if (summary.manualCount > 0) {
+			badgeEl.createSpan({
+				cls: 'mg-explorer-badge-count',
+				text: String(summary.manualCount),
+			});
+		}
 	}
 
 	private syncFolderBadgeForElement(folderEl: HTMLElement): void {
