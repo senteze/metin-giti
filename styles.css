@@ -101,11 +101,11 @@
 	display: flex;
 	align-items: center;
 	gap: var(--size-4-1);
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 }
 
 .mg-timeline-save-btn {
-	flex: 1 1 auto;
+	flex: 1 1 92px;
 	min-width: 0;
 	display: inline-flex;
 	align-items: center;
@@ -270,7 +270,8 @@
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: var(--size-4-2);
+	flex-wrap: wrap;
+	gap: 2px var(--size-4-2);
 	min-width: 0;
 }
 
@@ -314,8 +315,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--size-4-1);
-	flex-wrap: nowrap;
+	gap: 4px var(--size-4-1);
+	flex-wrap: wrap;
 	padding-top: 2px;
 }
 
@@ -324,7 +325,8 @@
 	align-items: center;
 	gap: 4px;
 	min-width: 0;
-	flex-wrap: nowrap;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
 }
 
 .mg-version-actions-secondary {
@@ -332,6 +334,7 @@
 	align-items: center;
 	gap: 2px;
 	flex-shrink: 0;
+	margin-left: auto;
 }
 
 .mg-btn-action {
@@ -911,11 +914,40 @@
 		color 120ms ease;
 }
 
-.mg-explorer-badge-quiet {
+.mg-explorer-badge-quiet,
+.mg-explorer-badge-active-only,
+.mg-explorer-badge-folder-focus {
 	opacity: 0;
 	pointer-events: none;
 }
 
+/* Sadece dosya seçiliyken veya zaman çizelgesi açıkken göster */
+.nav-file-title.is-active .mg-explorer-badge-active-only,
+.nav-file-title.is-selected .mg-explorer-badge-active-only,
+.mg-explorer-badge-active-only.mg-explorer-badge-active {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* Yalnızca klasör odaklandığında veya dosya seçiliyken göster */
+.nav-file-title.is-active .mg-explorer-badge-folder-focus,
+.nav-file-title.is-selected .mg-explorer-badge-folder-focus,
+.nav-folder.mg-folder-focused
+	> .nav-folder-children
+	> .nav-file
+	> .nav-file-title
+	.mg-explorer-badge-folder-focus,
+.nav-folder:focus-within
+	> .nav-folder-children
+	> .nav-file
+	> .nav-file-title
+	.mg-explorer-badge-folder-focus,
+.mg-explorer-badge-folder-focus.mg-explorer-badge-active {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* Seçili, üzerine gelince veya klasör odaklıyken göster */
 .nav-file-title.is-active .mg-explorer-badge-quiet,
 .nav-file-title.is-selected .mg-explorer-badge-quiet,
 .nav-file-title:hover .mg-explorer-badge-quiet,

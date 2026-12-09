@@ -12,9 +12,10 @@ import {
 import { LanguagePreference, t } from './i18n';
 import type MetinGitiPlugin from './main';
 import {
-	ExplorerBadgeVisibility,
 	FileNamingMode,
+	FolderBadgeVisibility,
 	MetinGitiSettings,
+	RootBadgeVisibility,
 	TrackingMode,
 } from './types';
 import { VaultPathSuggest } from './ui/path-suggest';
@@ -31,6 +32,11 @@ export const DEFAULT_SETTINGS: MetinGitiSettings = {
 	namingFormat: 'date',
 	showExplorerBadges: true,
 	explorerBadgeVisibility: 'active-or-hover',
+	rootFileBadgeVisibility: 'active-only',
+	folderFileBadgeVisibility: 'active-or-hover',
+	showFolderShieldBadge: true,
+	hideSingleVersionBadges: false,
+	showAutoOnlyBadges: true,
 	badgeSpotlightDismissed: false,
 };
 
@@ -158,6 +164,12 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				},
 			},
 			{
+				name: t('settingAppearanceHeading'),
+				render: (setting) => {
+					setting.setHeading();
+				},
+			},
+			{
 				name: t('settingExplorerBadgesName'),
 				desc: t('settingExplorerBadgesDesc'),
 				control: {
@@ -166,16 +178,59 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				},
 			},
 			{
-				name: t('settingExplorerBadgeVisibilityName'),
-				desc: t('settingExplorerBadgeVisibilityDesc'),
+				name: t('settingRootFileBadgesName'),
+				desc: t('settingRootFileBadgesDesc'),
 				visible: () => this.plugin.settings.showExplorerBadges,
 				control: {
 					type: 'dropdown',
-					key: 'explorerBadgeVisibility',
+					key: 'rootFileBadgeVisibility',
 					options: {
+						'active-only': t('badgeVisibilityActiveOnly'),
 						'active-or-hover': t('badgeVisibilityActiveOrHover'),
 						always: t('badgeVisibilityAlways'),
 					},
+				},
+			},
+			{
+				name: t('settingFolderFileBadgesName'),
+				desc: t('settingFolderFileBadgesDesc'),
+				visible: () => this.plugin.settings.showExplorerBadges,
+				control: {
+					type: 'dropdown',
+					key: 'folderFileBadgeVisibility',
+					options: {
+						'active-or-hover': t('badgeVisibilityActiveOrHover'),
+						'folder-focus': t('badgeVisibilityFolderFocus'),
+						'active-only': t('badgeVisibilityActiveOnly'),
+						always: t('badgeVisibilityAlways'),
+					},
+				},
+			},
+			{
+				name: t('settingShowFolderShieldName'),
+				desc: t('settingShowFolderShieldDesc'),
+				visible: () => this.plugin.settings.autoBackupEnabled,
+				control: {
+					type: 'toggle',
+					key: 'showFolderShieldBadge',
+				},
+			},
+			{
+				name: t('settingHideSingleVersionBadgesName'),
+				desc: t('settingHideSingleVersionBadgesDesc'),
+				visible: () => this.plugin.settings.showExplorerBadges,
+				control: {
+					type: 'toggle',
+					key: 'hideSingleVersionBadges',
+				},
+			},
+			{
+				name: t('settingShowAutoOnlyBadgesName'),
+				desc: t('settingShowAutoOnlyBadgesDesc'),
+				visible: () => this.plugin.settings.showExplorerBadges,
+				control: {
+					type: 'toggle',
+					key: 'showAutoOnlyBadges',
 				},
 			},
 		];
@@ -238,9 +293,28 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				await this.plugin.saveSettings();
 				this.refreshUI();
 				break;
-			case 'explorerBadgeVisibility':
+			case 'rootFileBadgeVisibility':
+				this.plugin.settings.rootFileBadgeVisibility =
+					value as RootBadgeVisibility;
+				await this.plugin.saveSettings();
+				break;
+			case 'folderFileBadgeVisibility':
+				this.plugin.settings.folderFileBadgeVisibility =
+					value as FolderBadgeVisibility;
 				this.plugin.settings.explorerBadgeVisibility =
 					value === 'always' ? 'always' : 'active-or-hover';
+				await this.plugin.saveSettings();
+				break;
+			case 'showFolderShieldBadge':
+				this.plugin.settings.showFolderShieldBadge = Boolean(value);
+				await this.plugin.saveSettings();
+				break;
+			case 'hideSingleVersionBadges':
+				this.plugin.settings.hideSingleVersionBadges = Boolean(value);
+				await this.plugin.saveSettings();
+				break;
+			case 'showAutoOnlyBadges':
+				this.plugin.settings.showAutoOnlyBadges = Boolean(value);
 				await this.plugin.saveSettings();
 				break;
 			default:
@@ -405,6 +479,10 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
+			.setName(t('settingAppearanceHeading'))
+			.setHeading();
+
+		new Setting(containerEl)
 			.setName(t('settingExplorerBadgesName'))
 			.setDesc(t('settingExplorerBadgesDesc'))
 			.addToggle((toggle) =>
@@ -419,19 +497,94 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 
 		if (this.plugin.settings.showExplorerBadges) {
 			new Setting(containerEl)
-				.setName(t('settingExplorerBadgeVisibilityName'))
-				.setDesc(t('settingExplorerBadgeVisibilityDesc'))
+				.setName(t('settingRootFileBadgesName'))
+				.setDesc(t('settingRootFileBadgesDesc'))
+				.addDropdown((dropdown) =>
+					dropdown
+						.addOption(
+							'active-only',
+							t('badgeVisibilityActiveOnly'),
+						)
+						.addOption(
+							'active-or-hover',
+							t('badgeVisibilityActiveOrHover'),
+						)
+						.addOption('always', t('badgeVisibilityAlways'))
+						.setValue(this.plugin.settings.rootFileBadgeVisibility)
+						.onChange(async (value) => {
+							this.plugin.settings.rootFileBadgeVisibility =
+								value as RootBadgeVisibility;
+							await this.plugin.saveSettings();
+						}),
+				);
+
+			new Setting(containerEl)
+				.setName(t('settingFolderFileBadgesName'))
+				.setDesc(t('settingFolderFileBadgesDesc'))
 				.addDropdown((dropdown) =>
 					dropdown
 						.addOption(
 							'active-or-hover',
 							t('badgeVisibilityActiveOrHover'),
 						)
+						.addOption(
+							'folder-focus',
+							t('badgeVisibilityFolderFocus'),
+						)
+						.addOption(
+							'active-only',
+							t('badgeVisibilityActiveOnly'),
+						)
 						.addOption('always', t('badgeVisibilityAlways'))
-						.setValue(this.plugin.settings.explorerBadgeVisibility)
+						.setValue(
+							this.plugin.settings.folderFileBadgeVisibility,
+						)
 						.onChange(async (value) => {
+							this.plugin.settings.folderFileBadgeVisibility =
+								value as FolderBadgeVisibility;
 							this.plugin.settings.explorerBadgeVisibility =
-								value as ExplorerBadgeVisibility;
+								value === 'always'
+									? 'always'
+									: 'active-or-hover';
+							await this.plugin.saveSettings();
+						}),
+				);
+
+			new Setting(containerEl)
+				.setName(t('settingHideSingleVersionBadgesName'))
+				.setDesc(t('settingHideSingleVersionBadgesDesc'))
+				.addToggle((toggle) =>
+					toggle
+						.setValue(this.plugin.settings.hideSingleVersionBadges)
+						.onChange(async (value) => {
+							this.plugin.settings.hideSingleVersionBadges =
+								value;
+							await this.plugin.saveSettings();
+						}),
+				);
+
+			new Setting(containerEl)
+				.setName(t('settingShowAutoOnlyBadgesName'))
+				.setDesc(t('settingShowAutoOnlyBadgesDesc'))
+				.addToggle((toggle) =>
+					toggle
+						.setValue(this.plugin.settings.showAutoOnlyBadges)
+						.onChange(async (value) => {
+							this.plugin.settings.showAutoOnlyBadges = value;
+							await this.plugin.saveSettings();
+						}),
+				);
+		}
+
+		if (this.plugin.settings.autoBackupEnabled) {
+			new Setting(containerEl)
+				.setName(t('settingShowFolderShieldName'))
+				.setDesc(t('settingShowFolderShieldDesc'))
+				.addToggle((toggle) =>
+					toggle
+						.setValue(this.plugin.settings.showFolderShieldBadge)
+						.onChange(async (value) => {
+							this.plugin.settings.showFolderShieldBadge = value;
 							await this.plugin.saveSettings();
 						}),
 				);

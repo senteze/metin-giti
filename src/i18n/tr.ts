@@ -45,14 +45,32 @@ export const tr = {
 		'Yeni notlarda ve hızlı kayıtta kullanılacak etiket biçimi. Kayıt penceresinde en son seçtiğiniz biçim burada otomatik olarak hatırlanır.',
 	namingOptionDate: 'Tarih ve saat (GG.AA.YYYY SS:DD)',
 	namingOptionSequence: 'Sıra numarası (v1, v2, v3…)',
+	settingAppearanceHeading: 'Görünüm',
 	settingExplorerBadgesName: 'Dosya gezgininde sürüm rozetlerini göster',
 	settingExplorerBadgesDesc:
 		'Sol dosya gezgininde sürüm geçmişi olan notların yanında sürüm sayısı rozetini gösterir.',
 	settingExplorerBadgeVisibilityName: 'Oto-yedek kapsamındaki rozetler',
 	settingExplorerBadgeVisibilityDesc:
-		'Otomatik yedeklenen notlardaki rozetlerin ne zaman görüneceğini seçin. "Sadece seçili / üzerine gelince" seçeneği dosya gezginindeki kalabalığı azaltır.',
-	badgeVisibilityActiveOrHover: 'Sadece seçili / üzerine gelince göster',
+		'Otomatik yedeklenen notlardaki rozetlerin ne zaman görüneceğini seçin.',
+	settingRootFileBadgesName: 'Klasör dışındaki (tek) notların rozetleri',
+	settingRootFileBadgesDesc:
+		'Kasa kökünde duran (klasör içinde olmayan) notların sürüm sayısı rozetinin ne zaman görüneceğini seçin.',
+	settingFolderFileBadgesName: 'Klasör içindeki notların rozetleri',
+	settingFolderFileBadgesDesc:
+		'Klasörlerin altındaki notların sürüm rozetlerinin ne zaman görüneceğini belirleyin.',
+	badgeVisibilityActiveOnly: 'Yalnızca nota tıklanınca (seçiliyken)',
+	badgeVisibilityActiveOrHover: 'Seçili, üzerine gelince veya klasör odaklı',
+	badgeVisibilityFolderFocus: 'Yalnızca klasör seçiliyken / odaklıyken',
 	badgeVisibilityAlways: 'Her zaman göster',
+	settingShowFolderShieldName: 'Klasörlerde oto-yedek kalkan ikonu',
+	settingShowFolderShieldDesc:
+		'Otomatik yedekleme kapsamındaki klasörlerin yanında koruma kalkanı ikonunu gösterir.',
+	settingHideSingleVersionBadgesName: 'Tek kayıtlı (1) rozetleri gizle',
+	settingHideSingleVersionBadgesDesc:
+		'Yalnızca 1 manuel kaydı olan notlarda dosya gezgini rozetini gizleyerek görünümü sadeleştirir.',
+	settingShowAutoOnlyBadgesName: 'Sadece oto-yedekli notlarda ikon göster',
+	settingShowAutoOnlyBadgesDesc:
+		'Henüz manuel sürümü olmayan, yalnızca otomatik yedeklenmiş notlarda küçük geçmiş ikonunu gösterir.',
 	settingTrackedPathsName: 'Takip edilen dosya ve klasörler',
 	settingTrackedPathsDesc:
 		'Dosya yolu (örn. Notlar/tez.md) veya klasör yolu (örn. Projeler/ ya da Dersler/Mekatronik) ekleyin.',

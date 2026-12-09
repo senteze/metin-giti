@@ -2,15 +2,18 @@ import { App, TFile, setIcon } from 'obsidian';
 import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
 import {
-	ExplorerBadgeVisibility,
+	FolderBadgeVisibility,
+	RootBadgeVisibility,
 	TrackingMode,
 	VersionCountSummary,
 } from '../types';
-import { isFolderTracked, isPathInAutoBackupScope } from '../utils/path';
+import { isFolderTracked } from '../utils/path';
 import { isTimelineVisible } from './timeline-visibility';
 
 export const BADGE_CLASS = 'mg-explorer-badge';
 export const QUIET_BADGE_CLASS = 'mg-explorer-badge-quiet';
+export const ACTIVE_ONLY_BADGE_CLASS = 'mg-explorer-badge-active-only';
+export const FOLDER_FOCUS_BADGE_CLASS = 'mg-explorer-badge-folder-focus';
 const ACTIVE_BADGE_CLASS = 'mg-explorer-badge-active';
 const AUTO_ONLY_CLASS = 'mg-explorer-badge-auto-only';
 const FOLDER_BADGE_CLASS = 'mg-folder-auto-badge';
@@ -19,7 +22,11 @@ const OBSERVER_DEBOUNCE_MS = 120;
 
 export interface FileExplorerBadgesConfig {
 	enabled: boolean;
-	visibility: ExplorerBadgeVisibility;
+	rootVisibility: RootBadgeVisibility;
+	folderVisibility: FolderBadgeVisibility;
+	showFolderShield: boolean;
+	hideSingleVersion: boolean;
+	showAutoOnly: boolean;
 	autoBackupEnabled: boolean;
 	trackingMode: TrackingMode;
 	trackedFiles: string[];
@@ -32,7 +39,11 @@ export class FileExplorerBadges {
 	private readonly onAfterRender?: (containers: HTMLElement[]) => void;
 
 	private enabled: boolean;
-	private visibility: ExplorerBadgeVisibility;
+	private rootVisibility: RootBadgeVisibility;
+	private folderVisibility: FolderBadgeVisibility;
+	private showFolderShield: boolean;
+	private hideSingleVersion: boolean;
+	private showAutoOnly: boolean;
 	private autoBackupEnabled: boolean;
 	private trackingMode: TrackingMode;
 	private trackedFiles: string[];
@@ -51,7 +62,11 @@ export class FileExplorerBadges {
 		this.app = app;
 		this.store = store;
 		this.enabled = config.enabled;
-		this.visibility = config.visibility;
+		this.rootVisibility = config.rootVisibility;
+		this.folderVisibility = config.folderVisibility;
+		this.showFolderShield = config.showFolderShield;
+		this.hideSingleVersion = config.hideSingleVersion;
+		this.showAutoOnly = config.showAutoOnly;
 		this.autoBackupEnabled = config.autoBackupEnabled;
 		this.trackingMode = config.trackingMode;
 		this.trackedFiles = config.trackedFiles;
@@ -66,7 +81,11 @@ export class FileExplorerBadges {
 
 	configure(config: FileExplorerBadgesConfig): void {
 		this.enabled = config.enabled;
-		this.visibility = config.visibility;
+		this.rootVisibility = config.rootVisibility;
+		this.folderVisibility = config.folderVisibility;
+		this.showFolderShield = config.showFolderShield;
+		this.hideSingleVersion = config.hideSingleVersion;
+		this.showAutoOnly = config.showAutoOnly;
 		this.autoBackupEnabled = config.autoBackupEnabled;
 		this.trackingMode = config.trackingMode;
 		this.trackedFiles = config.trackedFiles;
@@ -249,24 +268,17 @@ export class FileExplorerBadges {
 	}
 
 	/**
-	 * True when the badge of this note should stay quiet (hidden until the note
-	 * is selected/hovered or its folder is focused) to reduce explorer noise.
+	 * Resolves the visibility CSS class for a note's badge based on whether it
+	 * sits at the vault root or inside a folder.
 	 */
-	private isQuietBadge(filePath: string): boolean {
-		if (this.visibility !== 'active-or-hover' || !this.autoBackupEnabled) {
-			return false;
+	private resolveVisibilityMode(
+		filePath: string,
+	): 'always' | 'active-or-hover' | 'folder-focus' | 'active-only' {
+		const isInsideFolder = filePath.includes('/');
+		if (!isInsideFolder) {
+			return this.rootVisibility;
 		}
-		if (
-			isPathInAutoBackupScope(
-				filePath,
-				this.autoBackupEnabled,
-				this.trackingMode,
-				this.trackedFiles,
-			)
-		) {
-			return true;
-		}
-		return this.store.isFileAutoBackupTrackedSync(filePath);
+		return this.folderVisibility;
 	}
 
 	private renderAllBadges(): void {
@@ -316,11 +328,27 @@ export class FileExplorerBadges {
 		}
 
 		const isAutoOnly = summary.manualCount === 0;
+		if (isAutoOnly && !this.showAutoOnly) {
+			existing?.remove();
+			return;
+		}
+		if (
+			this.hideSingleVersion &&
+			summary.manualCount === 1 &&
+			summary.latestKind !== 'auto'
+		) {
+			existing?.remove();
+			return;
+		}
+
 		const isLatestAuto = summary.latestKind === 'auto';
 		const nextState = `${isLatestAuto ? 'auto' : 'manual'}:${summary.manualCount}`;
 		const isActive =
 			activeTimelinePath !== null && filePath === activeTimelinePath;
-		const isQuiet = this.isQuietBadge(filePath);
+		const visMode = this.resolveVisibilityMode(filePath);
+		const isQuiet = visMode === 'active-or-hover';
+		const isActiveOnly = visMode === 'active-only';
+		const isFolderFocus = visMode === 'folder-focus';
 		const tooltip = this.formatTooltip(summary);
 
 		if (existing) {
@@ -330,6 +358,8 @@ export class FileExplorerBadges {
 			existing.toggleClass(AUTO_ONLY_CLASS, isAutoOnly);
 			existing.toggleClass(ACTIVE_BADGE_CLASS, isActive);
 			existing.toggleClass(QUIET_BADGE_CLASS, isQuiet);
+			existing.toggleClass(ACTIVE_ONLY_BADGE_CLASS, isActiveOnly);
+			existing.toggleClass(FOLDER_FOCUS_BADGE_CLASS, isFolderFocus);
 			if (existing.getAttribute('title') !== tooltip) {
 				existing.setAttribute('title', tooltip);
 				existing.setAttribute('aria-label', tooltip);
@@ -343,6 +373,8 @@ export class FileExplorerBadges {
 		this.renderBadgeContent(badgeEl, summary);
 		badgeEl.toggleClass(ACTIVE_BADGE_CLASS, isActive);
 		badgeEl.toggleClass(QUIET_BADGE_CLASS, isQuiet);
+		badgeEl.toggleClass(ACTIVE_ONLY_BADGE_CLASS, isActiveOnly);
+		badgeEl.toggleClass(FOLDER_FOCUS_BADGE_CLASS, isFolderFocus);
 		badgeEl.setAttribute('title', tooltip);
 		badgeEl.setAttribute('aria-label', tooltip);
 		badgeEl.addEventListener('click', (evt) => {
@@ -391,6 +423,7 @@ export class FileExplorerBadges {
 
 		const isCovered =
 			this.autoBackupEnabled &&
+			this.showFolderShield &&
 			Boolean(folderPath) &&
 			folderPath !== '/' &&
 			!folderPath?.startsWith('.metin-giti') &&

@@ -47,14 +47,32 @@ export const en: Record<TranslationKey, string> = {
 		'Label format used for new notes and quick saves. The format you last picked in the save dialog is remembered here automatically.',
 	namingOptionDate: 'Date and time (DD.MM.YYYY HH:mm)',
 	namingOptionSequence: 'Version number (v1, v2, v3…)',
+	settingAppearanceHeading: 'Appearance',
 	settingExplorerBadgesName: 'Show version badges in file explorer',
 	settingExplorerBadgesDesc:
 		'Displays a version count badge next to notes with saved history in the file explorer.',
 	settingExplorerBadgeVisibilityName: 'Badges for auto-backed-up notes',
 	settingExplorerBadgeVisibilityDesc:
-		'Choose when badges appear on notes covered by auto-backup. "Only when selected / on hover" keeps the file explorer tidy.',
-	badgeVisibilityActiveOrHover: 'Only when selected / on hover',
+		'Choose when badges appear on notes covered by auto-backup.',
+	settingRootFileBadgesName: 'Badges for root-level (standalone) notes',
+	settingRootFileBadgesDesc:
+		'Choose when version badges appear next to notes outside any folder.',
+	settingFolderFileBadgesName: 'Badges for notes inside folders',
+	settingFolderFileBadgesDesc:
+		'Choose when version badges appear next to notes nested inside folders.',
+	badgeVisibilityActiveOnly: 'Only when note is selected (clicked)',
+	badgeVisibilityActiveOrHover: 'Selected, on hover, or folder focused',
+	badgeVisibilityFolderFocus: 'Only when folder is focused or note selected',
 	badgeVisibilityAlways: 'Always show',
+	settingShowFolderShieldName: 'Folder auto-backup shield icon',
+	settingShowFolderShieldDesc:
+		'Displays a shield icon next to folders covered by auto-backup.',
+	settingHideSingleVersionBadgesName: 'Hide single-version (1) badges',
+	settingHideSingleVersionBadgesDesc:
+		'Hides the file explorer badge on notes that only have 1 manual version to keep the sidebar clean.',
+	settingShowAutoOnlyBadgesName: 'Show icon on auto-backup-only notes',
+	settingShowAutoOnlyBadgesDesc:
+		'Displays a subtle history icon next to notes that only have automatic backups and no manual saves yet.',
 	settingTrackedPathsName: 'Tracked files and folders',
 	settingTrackedPathsDesc:
 		'Add a file path (e.g. Notes/thesis.md) or folder path (e.g. Projects/ or Courses/Mechatronics).',

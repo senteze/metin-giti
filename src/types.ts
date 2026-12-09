@@ -67,13 +67,27 @@ export interface MetinGitiSettings {
 	namingFormat: FileNamingMode;
 	showExplorerBadges: boolean;
 	/**
-	 * Controls badge visibility for notes covered by auto-backup.
-	 * `active-or-hover` keeps them hidden until the note is selected,
-	 * hovered or its folder is focused.
+	 * Legacy visibility setting kept for backwards compatibility.
 	 */
 	explorerBadgeVisibility: ExplorerBadgeVisibility;
+	/** Visibility mode for standalone notes outside folders (vault root). */
+	rootFileBadgeVisibility: RootBadgeVisibility;
+	/** Visibility mode for notes inside folders. */
+	folderFileBadgeVisibility: FolderBadgeVisibility;
+	/** Show shield icon on folders covered by auto-backup. */
+	showFolderShieldBadge: boolean;
+	/** Hide the badge when a note only has a single manual save (count === 1). */
+	hideSingleVersionBadges: boolean;
+	/** Show clock icon badge for notes that only have auto-backups. */
+	showAutoOnlyBadges: boolean;
 	/** True once the user has closed the one-time "too many badges" hint. */
 	badgeSpotlightDismissed: boolean;
 }
 
 export type ExplorerBadgeVisibility = 'always' | 'active-or-hover';
+export type RootBadgeVisibility = 'active-only' | 'active-or-hover' | 'always';
+export type FolderBadgeVisibility =
+	| 'active-or-hover'
+	| 'folder-focus'
+	| 'active-only'
+	| 'always';

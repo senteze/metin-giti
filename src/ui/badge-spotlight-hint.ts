@@ -6,7 +6,12 @@ import {
 	computeSpotlightLayout,
 	unionRects,
 } from '../utils/spotlight-layout';
-import { BADGE_CLASS, QUIET_BADGE_CLASS } from './file-explorer-badges';
+import {
+	ACTIVE_ONLY_BADGE_CLASS,
+	BADGE_CLASS,
+	FOLDER_FOCUS_BADGE_CLASS,
+	QUIET_BADGE_CLASS,
+} from './file-explorer-badges';
 
 /** Minimum number of visible file badges that triggers the hint. */
 export const BADGE_SPOTLIGHT_THRESHOLD = 8;
@@ -115,7 +120,7 @@ export class BadgeSpotlightHint {
 		}
 		const rects: LayoutRect[] = [];
 		const badges = container.querySelectorAll<HTMLElement>(
-			`.${BADGE_CLASS}:not(.${QUIET_BADGE_CLASS})`,
+			`.${BADGE_CLASS}:not(.${QUIET_BADGE_CLASS}):not(.${ACTIVE_ONLY_BADGE_CLASS}):not(.${FOLDER_FOCUS_BADGE_CLASS})`,
 		);
 		for (const badge of Array.from(badges)) {
 			const rect = badge.getBoundingClientRect();

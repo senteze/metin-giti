@@ -84,7 +84,11 @@ export default class MetinGitiPlugin extends Plugin {
 			this.versionStore,
 			{
 				enabled: this.settings.showExplorerBadges,
-				visibility: this.settings.explorerBadgeVisibility,
+				rootVisibility: this.settings.rootFileBadgeVisibility,
+				folderVisibility: this.settings.folderFileBadgeVisibility,
+				showFolderShield: this.settings.showFolderShieldBadge,
+				hideSingleVersion: this.settings.hideSingleVersionBadges,
+				showAutoOnly: this.settings.showAutoOnlyBadges,
 				autoBackupEnabled: this.settings.autoBackupEnabled,
 				trackingMode: this.settings.trackingMode,
 				trackedFiles: this.settings.trackedFiles,
@@ -268,6 +272,32 @@ export default class MetinGitiPlugin extends Plugin {
 			this.settings.explorerBadgeVisibility =
 				DEFAULT_SETTINGS.explorerBadgeVisibility;
 		}
+		if (
+			this.settings.rootFileBadgeVisibility !== 'active-only' &&
+			this.settings.rootFileBadgeVisibility !== 'active-or-hover' &&
+			this.settings.rootFileBadgeVisibility !== 'always'
+		) {
+			this.settings.rootFileBadgeVisibility =
+				DEFAULT_SETTINGS.rootFileBadgeVisibility;
+		}
+		if (
+			this.settings.folderFileBadgeVisibility !== 'active-or-hover' &&
+			this.settings.folderFileBadgeVisibility !== 'folder-focus' &&
+			this.settings.folderFileBadgeVisibility !== 'active-only' &&
+			this.settings.folderFileBadgeVisibility !== 'always'
+		) {
+			this.settings.folderFileBadgeVisibility =
+				DEFAULT_SETTINGS.folderFileBadgeVisibility;
+		}
+		this.settings.showFolderShieldBadge = Boolean(
+			this.settings.showFolderShieldBadge,
+		);
+		this.settings.hideSingleVersionBadges = Boolean(
+			this.settings.hideSingleVersionBadges,
+		);
+		this.settings.showAutoOnlyBadges = Boolean(
+			this.settings.showAutoOnlyBadges,
+		);
 		this.settings.badgeSpotlightDismissed = Boolean(
 			this.settings.badgeSpotlightDismissed,
 		);
@@ -289,7 +319,11 @@ export default class MetinGitiPlugin extends Plugin {
 		this.autoBackup?.refreshStatusText();
 		this.explorerBadges?.configure({
 			enabled: this.settings.showExplorerBadges,
-			visibility: this.settings.explorerBadgeVisibility,
+			rootVisibility: this.settings.rootFileBadgeVisibility,
+			folderVisibility: this.settings.folderFileBadgeVisibility,
+			showFolderShield: this.settings.showFolderShieldBadge,
+			hideSingleVersion: this.settings.hideSingleVersionBadges,
+			showAutoOnly: this.settings.showAutoOnlyBadges,
 			autoBackupEnabled: this.settings.autoBackupEnabled,
 			trackingMode: this.settings.trackingMode,
 			trackedFiles: this.settings.trackedFiles,
