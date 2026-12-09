@@ -1,5 +1,55 @@
 # Obsidian community plugin
 
+## Metin Giti — Project-specific architecture & rules
+
+This repository is **Metin Giti**, a linear (no branch/merge) version history and auto-backup Obsidian community plugin (`isDesktopOnly: false`, full mobile compatibility). For a quick agent reference, also see `.agent/rules.md` and `.agent/architecture.md`.
+
+### Storage layout & hybrid archiving
+
+All plugin data is stored under the hidden `.metin-giti/` directory at the vault root using `app.vault.adapter`:
+
+```text
+.metin-giti/
+├── index.json                      # filePath -> docId map
+└── history/
+    └── <docId>/
+        ├── meta.json               # DocHistoryMeta & VersionMeta[] (hashes, labels, archive refs)
+        ├── <versionId>.md          # Standalone full-text snapshot
+        ├── auto-archive.md         # Packed auto-backups (<!-- MG_START: ... --> / <!-- MG_END: ... -->)
+        └── manual-archive.md       # Packed older manual snapshots beyond manualKeepSeparateCount
+```
+
+- **Standalone snapshots + hybrid archiving**:
+  - Auto-backups are written immediately as standalone `<versionId>.md` snapshots for crash safety, then packed into `auto-archive.md` on the next manual save (capped at the latest 30 auto-backups per note).
+  - Manual versions are never auto-deleted. The most recent `manualKeepSeparateCount` (default `5`) stay as standalone `<versionId>.md` files; older manual versions are packed into `manual-archive.md` with offset/length metadata in `meta.json`.
+  - All read, diff, restore, export, and delete flows must transparently support both standalone snapshots and archived blocks (`archive-pack.ts`).
+- **Hash deduplication**: Do not save a new version if the content hash matches the latest saved version.
+- **Serialization**: All storage mutations in `VersionStore` must go through its internal async queue (`enqueue`).
+
+### Strict prohibitions
+
+- **Never touch note YAML frontmatter** for tracking or metadata. File tracking lives exclusively in `.metin-giti/index.json` and `meta.json` (synced via `vault.on('rename')` and `vault.on('delete')`).
+- **Never use `innerHTML` or `outerHTML`**. Build all DOM elements using Obsidian helpers (`createEl`, `createDiv`, `createSpan`, `setText`, `empty`, `setIcon`). Do not introduce React, Svelte, or external UI frameworks.
+- **Never use Node `fs` or Electron-specific APIs**. Use `app.vault` and `app.vault.adapter` for all filesystem operations to preserve iOS/Android compatibility.
+- **Never use technical Git jargon in user-facing UI strings** (`commit`, `branch`, `repo`, `checkout`, `merge`). Use natural, plain language in both Turkish and English.
+
+### Styling rules
+
+- Every custom CSS class must use the `.mg-` prefix (e.g. `.mg-status-bar`, `.mg-explorer-badge`, `.mg-modal-actions`).
+- Use Obsidian CSS variables (`var(--background-primary)`, `var(--text-normal)`, `var(--text-muted)`, `var(--background-modifier-border)`, `var(--interactive-accent)`, etc.) instead of hardcoded colors so all themes and light/dark modes work cleanly.
+
+### Internationalization (i18n) rules
+
+- Every new or updated user-facing string **must** be added to both `src/i18n/tr.ts` and `src/i18n/en.ts` with matching keys (`TranslationKey` is derived from `tr.ts`, and `en.ts` must satisfy `Record<TranslationKey, string>`).
+- Always render UI copy via `t('key', params)` from `src/i18n`; never hardcode user-visible strings in UI components or notices.
+
+### Git & delivery rules
+
+- **Never run `git commit`, `git merge`, or `git push`** unless the user explicitly asks for it. Leave changes uncommitted in the working tree for user review and testing.
+- **Before delivering any change**, always run both `npm run lint` and `npm run build` and verify that both pass with zero errors.
+
+---
+
 ## Project overview
 
 - Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
