@@ -360,16 +360,30 @@ export class VersionStore {
 			meta.filePath = file.path;
 			meta.versions.unshift(versionMeta);
 
+			const snapshotPathsToDelete: string[] = [];
+			const archiveRollbacks: Array<() => Promise<void>> = [];
+
 			if (options.kind === 'manual') {
 				const autoToPack = meta.versions
 					.filter((v) => v.kind === 'auto' && !v.archive)
 					.reverse();
 				if (autoToPack.length > 0) {
-					await this.packVersionsIntoArchive(
-						docId,
-						'auto-archive.md',
-						autoToPack,
-					);
+					try {
+						const packed = await this.packVersionsIntoArchive(
+							docId,
+							'auto-archive.md',
+							autoToPack,
+						);
+						if (packed) {
+							snapshotPathsToDelete.push(...packed.snapshotPaths);
+							archiveRollbacks.push(packed.rollback);
+						}
+					} catch (error) {
+						console.warn(
+							`Metin Giti: failed to pack auto versions into archive for ${file.path}`,
+							error,
+						);
+					}
 				}
 
 				const keepCount = Math.max(
@@ -384,17 +398,51 @@ export class VersionStore {
 					const manualsToPack = standaloneManuals
 						.slice(keepCount)
 						.reverse();
-					await this.packVersionsIntoArchive(
-						docId,
-						'manual-archive.md',
-						manualsToPack,
-					);
+					try {
+						const packed = await this.packVersionsIntoArchive(
+							docId,
+							'manual-archive.md',
+							manualsToPack,
+						);
+						if (packed) {
+							snapshotPathsToDelete.push(...packed.snapshotPaths);
+							archiveRollbacks.push(packed.rollback);
+						}
+					} catch (error) {
+						console.warn(
+							`Metin Giti: failed to pack manual versions into archive for ${file.path}`,
+							error,
+						);
+					}
 				}
 			} else {
-				await this.pruneAutoVersions(docId, meta);
+				snapshotPathsToDelete.push(
+					...this.pruneAutoVersions(docId, meta),
+				);
 			}
 
-			await this.writeDocMeta(docId, meta);
+			try {
+				await this.writeDocMeta(docId, meta);
+			} catch (error) {
+				for (const rollback of archiveRollbacks) {
+					await rollback();
+				}
+				throw error;
+			}
+
+			for (const oldSnapshotPath of snapshotPathsToDelete) {
+				try {
+					if (await this.app.vault.adapter.exists(oldSnapshotPath)) {
+						await this.app.vault.adapter.remove(oldSnapshotPath);
+					}
+				} catch (error) {
+					console.warn(
+						`Metin Giti: failed to remove old snapshot ${oldSnapshotPath}`,
+						error,
+					);
+				}
+			}
+
 			this.updateSummaryCache(file.path, meta);
 
 			const standaloneAutoCount = meta.versions.filter(
@@ -511,42 +559,63 @@ export class VersionStore {
 
 			const removed = meta.versions[targetIndex];
 			meta.versions.splice(targetIndex, 1);
-			await this.writeDocMeta(docId, meta);
 
 			if (removed?.archive) {
 				const archiveFile = removed.archive.file;
 				const archivePath = this.getArchivePath(docId, archiveFile);
+				let originalArchiveText: string | null = null;
+				let archiveChanged = false;
+
 				if (await this.app.vault.adapter.exists(archivePath)) {
 					const currentText =
 						await this.app.vault.adapter.read(archivePath);
+					originalArchiveText = currentText;
 					const { updatedText, removedStart, removedLength } =
-						removeArchivedBlock(currentText, versionId);
+						removeArchivedBlock(
+							currentText,
+							versionId,
+							removed.archive,
+						);
 					if (updatedText.trim().length === 0) {
 						await this.app.vault.adapter.remove(archivePath);
+						archiveChanged = true;
 					} else if (removedLength > 0) {
 						await this.app.vault.adapter.write(
 							archivePath,
 							updatedText,
 						);
+						archiveChanged = true;
 						const removedEnd = removedStart + removedLength;
-						let offsetsChanged = false;
 						for (const v of meta.versions) {
 							if (
 								v.archive?.file === archiveFile &&
 								v.archive.offset >= removedEnd
 							) {
 								v.archive.offset -= removedLength;
-								offsetsChanged = true;
 							}
-						}
-						if (offsetsChanged) {
-							await this.writeDocMeta(docId, meta);
 						}
 					}
 				}
+
+				try {
+					await this.writeDocMeta(docId, meta);
+				} catch (error) {
+					if (archiveChanged && originalArchiveText !== null) {
+						await this.rollbackArchiveFile(
+							archivePath,
+							true,
+							originalArchiveText,
+						);
+					}
+					throw error;
+				}
 			} else {
+				await this.writeDocMeta(docId, meta);
+
 				const hashStillUsed = removed
-					? meta.versions.some((v) => !v.archive && v.hash === removed.hash)
+					? meta.versions.some(
+							(v) => !v.archive && v.hash === removed.hash,
+						)
 					: false;
 				if (!hashStillUsed) {
 					const snapshotPath = this.getSnapshotPath(docId, versionId);
@@ -787,10 +856,7 @@ export class VersionStore {
 		);
 	}
 
-	private async pruneAutoVersions(
-		docId: string,
-		meta: DocHistoryMeta,
-	): Promise<void> {
+	private pruneAutoVersions(docId: string, meta: DocHistoryMeta): string[] {
 		let autoCount = 0;
 		const kept: VersionMeta[] = [];
 		const removed: VersionMeta[] = [];
@@ -810,24 +876,21 @@ export class VersionStore {
 		}
 
 		if (removed.length === 0) {
-			return;
+			return [];
 		}
 
 		meta.versions = kept;
-
-		for (const oldAuto of removed) {
-			const snapshotPath = this.getSnapshotPath(docId, oldAuto.id);
-			if (await this.app.vault.adapter.exists(snapshotPath)) {
-				await this.app.vault.adapter.remove(snapshotPath);
-			}
-		}
+		return removed.map((oldAuto) => this.getSnapshotPath(docId, oldAuto.id));
 	}
 
 	private async packVersionsIntoArchive(
 		docId: string,
 		archiveFile: ArchiveFileName,
 		versions: VersionMeta[],
-	): Promise<void> {
+	): Promise<{
+		snapshotPaths: string[];
+		rollback: () => Promise<void>;
+	} | null> {
 		const items: ArchiveAppendItem[] = [];
 		for (const version of versions) {
 			const snapshotPath = this.getSnapshotPath(docId, version.id);
@@ -839,11 +902,13 @@ export class VersionStore {
 		}
 
 		if (items.length === 0) {
-			return;
+			return null;
 		}
 
 		const archivePath = this.getArchivePath(docId, archiveFile);
-		const existingText = (await this.app.vault.adapter.exists(archivePath))
+		const archiveExisted =
+			await this.app.vault.adapter.exists(archivePath);
+		const existingText = archiveExisted
 			? await this.app.vault.adapter.read(archivePath)
 			: '';
 
@@ -852,23 +917,70 @@ export class VersionStore {
 			items,
 			archiveFile,
 		);
-		await this.app.vault.adapter.write(archivePath, updatedArchiveText);
 
-		const writtenText = await this.app.vault.adapter.read(archivePath);
-		const verified = await verifyArchiveBlocks(writtenText, items, refs);
-		if (!verified) {
-			throw new Error(`Archive verification failed for ${archivePath}`);
+		let archiveWritten = false;
+		try {
+			await this.app.vault.adapter.write(archivePath, updatedArchiveText);
+			archiveWritten = true;
+
+			const writtenText = await this.app.vault.adapter.read(archivePath);
+			const verified = await verifyArchiveBlocks(
+				writtenText,
+				items,
+				refs,
+			);
+			if (!verified) {
+				throw new Error(
+					`Archive verification failed for ${archivePath}`,
+				);
+			}
+		} catch (error) {
+			if (archiveWritten) {
+				await this.rollbackArchiveFile(
+					archivePath,
+					archiveExisted,
+					existingText,
+				);
+			}
+			throw error;
 		}
 
+		const snapshotPaths: string[] = [];
 		for (const { version } of items) {
 			const ref = refs.get(version.id);
 			if (ref) {
 				version.archive = ref;
 			}
-			const snapshotPath = this.getSnapshotPath(docId, version.id);
-			if (await this.app.vault.adapter.exists(snapshotPath)) {
-				await this.app.vault.adapter.remove(snapshotPath);
+			snapshotPaths.push(this.getSnapshotPath(docId, version.id));
+		}
+
+		return {
+			snapshotPaths,
+			rollback: () =>
+				this.rollbackArchiveFile(
+					archivePath,
+					archiveExisted,
+					existingText,
+				),
+		};
+	}
+
+	private async rollbackArchiveFile(
+		archivePath: string,
+		existedBefore: boolean,
+		previousText: string,
+	): Promise<void> {
+		try {
+			if (existedBefore) {
+				await this.app.vault.adapter.write(archivePath, previousText);
+			} else if (await this.app.vault.adapter.exists(archivePath)) {
+				await this.app.vault.adapter.remove(archivePath);
 			}
+		} catch (error) {
+			console.warn(
+				`Metin Giti: failed to rollback archive file ${archivePath}`,
+				error,
+			);
 		}
 	}
 
