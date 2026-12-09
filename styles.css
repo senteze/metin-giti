@@ -962,8 +962,9 @@
 	> .nav-file
 	> .nav-file-title
 	.mg-explorer-badge-quiet,
-.nav-folder:has(> .nav-folder-title:hover)
-	> .nav-folder-children
+.nav-folder
+	> .nav-folder-title:hover
+	+ .nav-folder-children
 	> .nav-file
 	> .nav-file-title
 	.mg-explorer-badge-quiet,
