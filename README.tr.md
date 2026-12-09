@@ -9,12 +9,12 @@
 ### Sürümleri istediğiniz gibi kaydedin
 - **Hızlı Sürüm Kaydet** ile tek tıkla anında kayıt alın (sol şerit veya komut paleti).
 - **Sürüm Kaydet** ile isim ve kısa bir açıklama ekleyin.
-- Not bazında isimlendirmeyi seçin: `v1, v2, v3...` ya da tarih ve saat.
+- Adlandırma biçimini seçin: `v1, v2, v3...` ya da tarih ve saat. Kayıt penceresinde en son seçtiğiniz biçim sonraki notlar için otomatik olarak hatırlanır ve aynı dakika içinde alınan kayıtlarda etiketler çakışmaz.
 
 ### Her not için bir zaman çizelgesi
-- Yan panel, kaydedilen tüm sürümleri en yeni en üstte olacak şekilde listeler.
+- Dar yan panellere de rahatça sığan yenilenen zaman çizelgesi, tüm sürümleri en yeni en üstte olacak şekilde listeler.
 - Tek tıkla **Eski Haline Dön**. Notunuzda kaydedilmemiş değişiklik varsa önce bir güvenlik kopyası alınır.
-- İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**.
+- İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**ın ya da tekil sürümleri güvenle **Sil**in.
 
 ### Tam olarak neyin değiştiğini görün
 - İki sürümü (veya eski bir sürümü güncel notla) başlık başlık, yan yana ya da tek sütunda karşılaştırın.
@@ -25,7 +25,7 @@
 - **Varsayılan olarak kapalıdır**; siz istemedikçe kasanıza dokunmaz.
 - Açıkken, henüz geçmişi olmayan bir nota girdiğinizde Metin Giti sürüm takibini başlatmak isteyip istemediğinizi sorar.
 - Oto-kayıtlar birikince (varsayılan 10, ayarlardan değiştirilebilir) manuel kayıt almanız için nazikçe hatırlatır.
-- **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunu seçin. Notları yeniden adlandırsanız ya da taşısanız da takip sürer.
+- **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunu seçin. Notları veya klasörleri yeniden adlandırsanız ya da taşısanız da takip listesi ve bekleyen oto-kayıtlar kesintisiz taşınır.
 
 ### Derli toplu bir kasa
 - Oto-kayıtlar anında yazılır (Obsidian beklenmedik kapansa bile güvende kalır), sonraki manuel kayıtta tek bir `auto-archive.md` dosyasında paketlenir.
@@ -33,10 +33,11 @@
 - Zaman çizelgesi, karşılaştırma, geri yükleme ve dışa aktarma arşivlenmiş sürümlerde de aynı şekilde çalışır.
 - Her şey gizli `.metin-giti/` klasöründe durur. Notlarınıza ve YAML üst verisine dokunulmaz.
 
-### Dosya gezgininde küçük rozetler
+### Dosya gezgininde özelleştirilebilir küçük rozetler
 - Her notun sağ üst köşesindeki küçük rozet manuel sürüm sayısını gösterir.
 - Küçük bir geçmiş ikonu, son kaydın otomatik olduğunu belirtir; ikon yoksa son kayıt manueldir.
-- Rozete tıklayınca notun zaman çizelgesi açılır.
+- Rozete tıklayınca notun zaman çizelgesi açılır; aynı notun rozetine tekrar tıklayınca sağ panel kapanır.
+- **Ayarlar → Metin Giti → Görünüm** altından rozet davranışını ince ayarlayın: klasör dışındaki tek notlar (varsayılan: yalnızca tıklanınca/seçiliyken) ve klasör içindeki notlar (varsayılan: seçili, üzerine gelince veya klasör odaklı) için ayrı görünürlük modları; tek kayıtlı (`1`) rozetleri gizleme, sadece oto-yedekli not ikonu ve klasör kalkan ikonu seçenekleri.
 - Geçmişi olan bir notu sildiğinizde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneğini siz belirlersiniz.
 
 ### Türkçe ve İngilizce

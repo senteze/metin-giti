@@ -7,12 +7,12 @@ English | [Türkçe (Tam Dokümantasyon)](https://github.com/senteze/metin-giti/
 Git kurmadan, notlarınızın geçmişini tek tıkla güvenle saklayın. **Metin Giti**, Obsidian'daki her Markdown notu için sade bir sürüm geçmişi tutar: kaydet, eski sürümlere göz at, farkları gör, istediğin zaman geri dön. `commit`, `branch`, `merge` gibi kavramlar yok.
 
 ### Neler Sunar?
-- **Tek tıkla kayıt:** **Hızlı Sürüm Kaydet** ile anında kayıt alın ya da isim ve açıklama yazarak **Sürüm Kaydet** deyin.
-- **Zaman çizelgesi:** Yan panelde notunuzun tüm geçmişi; tek tıkla geri yükleyin veya dışa aktarın.
+- **Tek tıkla kayıt:** **Hızlı Sürüm Kaydet** ile anında kayıt alın ya da isim ve açıklama yazarak **Sürüm Kaydet** deyin. Son seçtiğiniz adlandırma biçimi sonraki notlar için hatırlanır.
+- **Zaman çizelgesi:** Dar panele uyumlu, kompakt yan panelde notunuzun tüm geçmişi; tek tıkla karşılaştırın, geri yükleyin veya dışa aktarın.
 - **Bölüm bazlı fark:** İki sürümü başlık başlık karşılaştırın, sadece işinize yarayan bölümü geri alın.
-- **Akıllı otomatik kayıt:** Varsayılan olarak kapalıdır. Açtığınızda bir nota ilk girişte başlangıç kaydı için size sorar; oto-kayıtlar belli bir sayıya (varsayılan 10) ulaşınca nazikçe hatırlatır.
+- **Akıllı otomatik kayıt:** Varsayılan olarak kapalıdır. Açtığınızda bir nota ilk girişte başlangıç kaydı için size sorar; oto-kayıtlar belli bir sayıya (varsayılan 10) ulaşınca nazikçe hatırlatır. Klasör ve dosya taşımalarında takip kopmaz.
 - **Temiz kasa:** Yüzlerce küçük dosya biriktirmez. Manuel kayıt aldığınızda oto-kayıtlar tek bir `auto-archive.md` dosyasında toplanır, eski manuel kayıtlar da düzenli biçimde arşivlenir.
-- **Dosya gezgini rozetleri:** Hangi notta kaç sürüm olduğunu ve en son kaydın otomatik mi manuel mi olduğunu küçük bir rozetle gösterir.
+- **Özelleştirilebilir dosya gezgini rozetleri:** Hangi notta kaç sürüm olduğunu gösterir; rozete tekrar tıklayınca sağ panel kapanır. **Ayarlar → Görünüm** altından kök notlar, klasör içi notlar, tek kayıtlı (`1`) rozetler ve klasör kalkanı için görünürlüğü dilediğiniz gibi ayarlayabilirsiniz.
 
 ### Hızlı Kurulum
 1. Obsidian'da **Ayarlar → Topluluk eklentileri → Göz at** yolunu izleyin.
@@ -34,12 +34,12 @@ Git kurmadan, notlarınızın geçmişini tek tıkla güvenle saklayın. **Metin
 ### Save versions your way
 - **Quick Save** takes a snapshot instantly (ribbon icon or command palette).
 - **Save Version** lets you add a name and a short description.
-- Pick how versions are named per note: `v1, v2, v3...` or date and time.
+- Pick how versions are named (`v1, v2, v3...` or date and time). Your last choice is remembered for future notes, and same-minute saves automatically avoid duplicate labels.
 
 ### A timeline for every note
-- The sidebar lists every saved version, newest first.
+- A compact, narrow-sidebar-friendly timeline lists every saved version, newest first, with single-row top actions and tidy card buttons.
 - **Restore** with one click. If your current note has unsaved changes, a safety copy is taken first.
-- **Export** any version as a separate `.md` file next to your note.
+- **Export** any version as a separate `.md` file next to your note, or **Delete** individual versions safely.
 
 ### See exactly what changed
 - Compare two versions (or an old one against the current note) heading by heading, side by side or in a single column.
@@ -50,7 +50,7 @@ Git kurmadan, notlarınızın geçmişini tek tıkla güvenle saklayın. **Metin
 - **Off by default**, so it won't touch your vault until you ask for it.
 - When it's on and you open a note that has no history yet, Metin Giti asks if you'd like to start tracking it.
 - Once auto-saves pile up (10 by default, adjustable in settings), you get a gentle reminder to take a manual save.
-- Choose **All files** or **Tracked files only**. Tracking follows your notes when you rename or move them.
+- Choose **All files** or **Tracked files only**. Tracking and pending auto-saves follow both notes and folders when you rename or move them.
 
 ### A tidy vault
 - Auto-saves are written as they happen (safe if Obsidian closes unexpectedly), then packed into a single `auto-archive.md` the next time you save manually.
@@ -58,10 +58,11 @@ Git kurmadan, notlarınızın geçmişini tek tıkla güvenle saklayın. **Metin
 - Timeline, compare, restore and export work the same for archived versions.
 - Everything lives in a hidden `.metin-giti/` folder. Your notes and their YAML frontmatter are never modified.
 
-### Small badges in the file explorer
+### Small, customizable badges in the file explorer
 - A small badge in the top-right of each note shows how many manual versions it has.
 - A little history icon means the latest save was automatic; no icon means it was manual.
-- Click a badge to open that note's timeline.
+- Click a badge to open that note's timeline; click the same badge again to close the right sidebar.
+- Customize visibility under **Settings → Metin Giti → Appearance**: separate modes for root-level notes (selected-only by default) and notes inside folders (selected/hover/folder-focused by default), plus toggles to hide single-version (`1`) badges, auto-backup-only icons, and folder shield icons.
 - When you delete a note that has history, you choose whether to **Keep History** or **Delete History**.
 
 ### English and Turkish
