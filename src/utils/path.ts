@@ -91,3 +91,70 @@ export function isFolderTracked(
 	}
 	return false;
 }
+
+/**
+ * Remaps a single file or folder path when it matches or is nested under a renamed path.
+ * Preserves a trailing slash when present. Returns null if the path is unaffected.
+ */
+export function remapPathOnRename(
+	targetPath: string,
+	oldPath: string,
+	newPath: string,
+): string | null {
+	const normalizedOld = normalizePath(oldPath).replace(/\/+$/, '');
+	const normalizedNew = normalizePath(newPath).replace(/\/+$/, '');
+	if (!normalizedOld || !normalizedNew || normalizedOld === normalizedNew) {
+		return null;
+	}
+
+	const normalizedTarget = normalizeTrackedEntry(targetPath);
+	if (!normalizedTarget || normalizedTarget === '/') {
+		return null;
+	}
+
+	const hasTrailingSlash = normalizedTarget.endsWith('/');
+	const cleanTarget = normalizedTarget.replace(/\/+$/, '');
+
+	if (cleanTarget === normalizedOld) {
+		return hasTrailingSlash ? `${normalizedNew}/` : normalizedNew;
+	}
+
+	const oldPrefix = `${normalizedOld}/`;
+	if (cleanTarget.startsWith(oldPrefix)) {
+		const suffix = cleanTarget.slice(normalizedOld.length);
+		const remappedBase = normalizePath(`${normalizedNew}${suffix}`);
+		return hasTrailingSlash ? `${remappedBase}/` : remappedBase;
+	}
+
+	return null;
+}
+
+/**
+ * Remaps all tracked file and folder entries affected by a file/folder rename or move.
+ * Preserves trailing slashes on folder entries and deduplicates resulting entries.
+ */
+export function remapTrackedPathsOnRename(
+	trackedFiles: readonly string[],
+	oldPath: string,
+	newPath: string,
+): { trackedFiles: string[]; changed: boolean } {
+	let changed = false;
+	const next: string[] = [];
+	const seen = new Set<string>();
+
+	for (const entry of trackedFiles) {
+		const remapped = remapPathOnRename(entry, oldPath, newPath);
+		const finalEntry = remapped ?? entry;
+		if (remapped !== null && remapped !== entry) {
+			changed = true;
+		}
+		if (seen.has(finalEntry)) {
+			changed = true;
+			continue;
+		}
+		seen.add(finalEntry);
+		next.push(finalEntry);
+	}
+
+	return { trackedFiles: next, changed };
+}

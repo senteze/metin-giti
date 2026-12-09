@@ -4,7 +4,12 @@ import { VersionStore } from '../storage/version-store';
 import { TrackingMode } from '../types';
 import { formatTimeShort } from '../utils/date';
 import { computeContentHash } from '../utils/hash';
-import { matchesTrackedPath, resolveVaultItem } from '../utils/path';
+import {
+	matchesTrackedPath,
+	remapPathOnRename,
+	remapTrackedPathsOnRename,
+	resolveVaultItem,
+} from '../utils/path';
 
 const RESTORE_SUPPRESS_TTL_MS = 3500;
 
@@ -126,6 +131,27 @@ export class AutoBackupManager {
 		this.lastNotifiedThresholdMultiple.delete(filePath);
 	}
 
+	/**
+	 * Remaps pending timers and transient per-file state when a file or folder is renamed or moved.
+	 */
+	handleRename(oldPath: string, newPath: string): void {
+		this.remapTrackedFilesOnRename(oldPath, newPath);
+		this.remapMapKeys(this.suppressedUntil, oldPath, newPath);
+		this.remapMapKeys(this.restoredHashes, oldPath, newPath);
+		this.remapMapKeys(this.lastNotifiedThresholdMultiple, oldPath, newPath);
+
+		for (const filePath of Array.from(this.timers.keys())) {
+			const remappedPath = remapPathOnRename(filePath, oldPath, newPath);
+			if (remappedPath === null) {
+				continue;
+			}
+			this.clearTimerForFile(filePath);
+			if (this.enabled) {
+				this.scheduleDebounceForFile(remappedPath);
+			}
+		}
+	}
+
 	resetNotifyThreshold(filePath: string): void {
 		this.lastNotifiedThresholdMultiple.delete(filePath);
 	}
@@ -209,6 +235,32 @@ export class AutoBackupManager {
 			return false;
 		}
 		return this.isFileTracked(filePath);
+	}
+
+	private remapTrackedFilesOnRename(oldPath: string, newPath: string): void {
+		const { trackedFiles, changed } = remapTrackedPathsOnRename(
+			Array.from(this.trackedFiles),
+			oldPath,
+			newPath,
+		);
+		if (changed) {
+			this.trackedFiles = new Set(trackedFiles);
+		}
+	}
+
+	private remapMapKeys<T>(
+		map: Map<string, T>,
+		oldPath: string,
+		newPath: string,
+	): void {
+		for (const [key, value] of Array.from(map.entries())) {
+			const remappedKey = remapPathOnRename(key, oldPath, newPath);
+			if (remappedKey === null) {
+				continue;
+			}
+			map.delete(key);
+			map.set(remappedKey, value);
+		}
 	}
 
 	private isFileTracked(filePath: string): boolean {

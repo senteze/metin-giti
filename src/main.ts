@@ -15,6 +15,10 @@ import { FileExplorerBadges } from './ui/file-explorer-badges';
 import { SaveVersionModal } from './ui/save-version-modal';
 import { TIMELINE_VIEW_TYPE, TimelineView } from './ui/timeline-view';
 import { formatDateTimeLabel } from './utils/date';
+import {
+	remapPathOnRename,
+	remapTrackedPathsOnRename,
+} from './utils/path';
 
 export default class MetinGitiPlugin extends Plugin {
 	settings!: MetinGitiSettings;
@@ -519,17 +523,44 @@ export default class MetinGitiPlugin extends Plugin {
 		oldPath: string,
 		newPath: string,
 	): Promise<void> {
-		if (this.baselinePromptedPaths.delete(oldPath)) {
-			this.baselinePromptedPaths.add(newPath);
+		for (const promptedPath of Array.from(this.baselinePromptedPaths)) {
+			const remapped = remapPathOnRename(promptedPath, oldPath, newPath);
+			if (remapped !== null) {
+				this.baselinePromptedPaths.delete(promptedPath);
+				this.baselinePromptedPaths.add(remapped);
+			}
 		}
+
+		if (this.lastEnteredFilePath !== null) {
+			const remappedLast = remapPathOnRename(
+				this.lastEnteredFilePath,
+				oldPath,
+				newPath,
+			);
+			if (remappedLast !== null) {
+				this.lastEnteredFilePath = remappedLast;
+			}
+		}
+
+		this.autoBackup.handleRename(oldPath, newPath);
+
+		const remappedTracked = remapTrackedPathsOnRename(
+			this.settings.trackedFiles,
+			oldPath,
+			newPath,
+		);
+		if (remappedTracked.changed) {
+			this.settings.trackedFiles = remappedTracked.trackedFiles;
+		}
+
 		await this.versionStore.handleRename(oldPath, newPath);
-		const trackedIdx = this.settings.trackedFiles.indexOf(oldPath);
-		if (trackedIdx >= 0) {
-			this.settings.trackedFiles[trackedIdx] = newPath;
+
+		if (remappedTracked.changed) {
 			await this.saveSettings();
+		} else {
+			await this.refreshTimelineViews();
+			this.explorerBadges.refresh();
 		}
-		await this.refreshTimelineViews();
-		this.explorerBadges.refresh();
 	}
 
 	private async handleVaultDelete(file: TAbstractFile): Promise<void> {
