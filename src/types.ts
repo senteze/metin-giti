@@ -66,4 +66,14 @@ export interface MetinGitiSettings {
 	trackedFiles: string[];
 	namingFormat: FileNamingMode;
 	showExplorerBadges: boolean;
+	/**
+	 * Controls badge visibility for notes covered by auto-backup.
+	 * `active-or-hover` keeps them hidden until the note is selected,
+	 * hovered or its folder is focused.
+	 */
+	explorerBadgeVisibility: ExplorerBadgeVisibility;
+	/** True once the user has closed the one-time "too many badges" hint. */
+	badgeSpotlightDismissed: boolean;
 }
+
+export type ExplorerBadgeVisibility = 'always' | 'active-or-hover';

@@ -1,8 +1,16 @@
-import { ItemView, Notice, TFile, WorkspaceLeaf, normalizePath } from 'obsidian';
+import {
+	ItemView,
+	Notice,
+	TFile,
+	WorkspaceLeaf,
+	normalizePath,
+	setIcon,
+	setTooltip,
+} from 'obsidian';
 import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
 import { VersionMeta } from '../types';
-import { formatDateTimeLabel } from '../utils/date';
+import { formatCompactTimestamp, formatDateTimeLabel } from '../utils/date';
 import { computeContentHash } from '../utils/hash';
 import { CURRENT_SIDE_ID } from './diff-view';
 import { DeleteVersionModal } from './delete-version-modal';
@@ -89,7 +97,7 @@ export class TimelineView extends ItemView {
 			this.selectedFilePath = activeFile?.path ?? null;
 		}
 
-		this.renderHeader(contentEl, activeFile);
+		const countPillEl = this.renderHeader(contentEl, activeFile);
 
 		const bodyEl = contentEl.createDiv({ cls: 'mg-timeline-body' });
 
@@ -111,6 +119,12 @@ export class TimelineView extends ItemView {
 		}
 
 		this.currentVersions = history.versions;
+		if (countPillEl) {
+			countPillEl.setText(
+				t('timelineVersionCount', { count: history.versions.length }),
+			);
+			countPillEl.removeClass('mg-hidden');
+		}
 		if (this.isCompareMode) {
 			this.renderCompareBar(bodyEl, activeFile);
 		}
@@ -141,54 +155,75 @@ export class TimelineView extends ItemView {
 	private renderHeader(
 		containerEl: HTMLElement,
 		activeFile: TFile | null,
-	): void {
+	): HTMLElement | null {
 		const headerEl = containerEl.createDiv({ cls: 'mg-timeline-header' });
 
 		const titleRow = headerEl.createDiv({ cls: 'mg-timeline-title-row' });
-		titleRow.createDiv({
+		const fileNameEl = titleRow.createDiv({
 			text: activeFile ? activeFile.basename : t('timelineNoActiveNote'),
 			cls: 'mg-timeline-filename',
 		});
+		if (activeFile) {
+			fileNameEl.setAttribute('title', activeFile.path);
+		}
+
+		const countPillEl = activeFile
+			? titleRow.createSpan({
+					cls: 'mg-timeline-count-pill mg-hidden',
+				})
+			: null;
 
 		const actionsEl = headerEl.createDiv({
 			cls: 'mg-timeline-top-actions',
 		});
 
 		const saveBtn = actionsEl.createEl('button', {
-			text: t('cmdSaveVersion'),
-			cls: 'mod-cta mg-btn-compact',
+			cls: 'mod-cta mg-timeline-save-btn',
+			attr: { type: 'button', 'aria-label': t('cmdSaveVersion') },
 		});
-		saveBtn.type = 'button';
+		const saveIconEl = saveBtn.createSpan({ cls: 'mg-btn-icon' });
+		setIcon(saveIconEl, 'bookmark-plus');
+		saveBtn.createSpan({ text: t('btnSave') });
+		setTooltip(saveBtn, t('cmdSaveVersion'));
 		saveBtn.disabled = !activeFile;
 		saveBtn.addEventListener('click', () => {
 			void this.callbacks.onSaveModal();
 		});
 
 		const quickBtn = actionsEl.createEl('button', {
-			text: t('btnQuickSave'),
-			cls: 'mg-btn-compact',
+			cls: 'clickable-icon mg-timeline-icon-btn',
+			attr: { type: 'button', 'aria-label': t('btnQuickSave') },
 		});
-		quickBtn.type = 'button';
+		setIcon(quickBtn, 'zap');
+		setTooltip(quickBtn, t('btnQuickSave'));
 		quickBtn.disabled = !activeFile;
 		quickBtn.addEventListener('click', () => {
 			void this.callbacks.onQuickSave();
 		});
 
+		const compareLabel = this.isCompareMode
+			? t('btnCancelSelection')
+			: t('btnCompareTwo');
 		const compareModeBtn = actionsEl.createEl('button', {
-			text: this.isCompareMode
-				? t('btnCancelSelection')
-				: t('btnCompareTwo'),
 			cls: this.isCompareMode
-				? 'mg-btn-compact mg-btn-active'
-				: 'mg-btn-compact',
+				? 'clickable-icon mg-timeline-icon-btn mg-btn-active'
+				: 'clickable-icon mg-timeline-icon-btn',
+			attr: {
+				type: 'button',
+				'aria-label': compareLabel,
+				'aria-pressed': String(this.isCompareMode),
+			},
 		});
-		compareModeBtn.type = 'button';
+		setIcon(compareModeBtn, 'columns-2');
+		setTooltip(compareModeBtn, compareLabel);
 		compareModeBtn.disabled = !activeFile;
 		compareModeBtn.addEventListener('click', () => {
 			this.isCompareMode = !this.isCompareMode;
 			this.selectedCompareIds = [];
 			void this.refresh();
 		});
+
+		return countPillEl;
 	}
 
 	private renderCompareBar(bodyEl: HTMLElement, file: TFile): void {
@@ -346,20 +381,30 @@ export class TimelineView extends ItemView {
 
 		const toggleBtn = groupEl.createEl('button', {
 			cls: 'mg-auto-group-toggle',
+			attr: { type: 'button' },
 		});
-		toggleBtn.type = 'button';
+		setTooltip(toggleBtn, t('tooltipShowAutoBackups'));
+
+		const chevronEl = toggleBtn.createSpan({
+			cls: 'mg-auto-group-chevron',
+		});
+		setIcon(chevronEl, 'chevron-right');
+
+		const labelEl = toggleBtn.createSpan({
+			cls: 'mg-auto-group-label',
+			text: t('autoBackupGroupLabel', {
+				count: segment.versions.length,
+			}),
+		});
+		labelEl.setAttribute('aria-hidden', 'false');
 
 		const cardsContainer = groupEl.createDiv({
 			cls: 'mg-auto-group-list',
 		});
 
 		const syncState = () => {
-			const count = segment.versions.length;
-			toggleBtn.setText(
-				isExpanded
-					? t('autoBackupGroupHide', { count })
-					: t('autoBackupGroupShow', { count }),
-			);
+			toggleBtn.toggleClass('is-expanded', isExpanded);
+			toggleBtn.setAttribute('aria-expanded', String(isExpanded));
 			cardsContainer.empty();
 			if (!isExpanded) {
 				cardsContainer.addClass('mg-hidden');
@@ -393,16 +438,22 @@ export class TimelineView extends ItemView {
 		version: VersionMeta,
 		isAuto: boolean,
 	): void {
+		const isSelected = this.selectedCompareIds.includes(version.id);
+		if (this.isCompareMode && isSelected) {
+			cardEl.addClass('mg-version-card-selected');
+		}
+
 		const topRow = cardEl.createDiv({
 			cls: 'mg-version-card-top mg-version-card-clickable',
 		});
 
+		const titleGroup = topRow.createDiv({ cls: 'mg-version-title-group' });
+
 		if (this.isCompareMode) {
-			const cb = topRow.createEl('input', {
+			const cb = titleGroup.createEl('input', {
 				type: 'checkbox',
 				cls: 'mg-compare-checkbox',
 			});
-			const isSelected = this.selectedCompareIds.includes(version.id);
 			cb.checked = isSelected;
 			cb.disabled = !isSelected && this.selectedCompareIds.length >= 2;
 			cb.addEventListener('click', (evt) => {
@@ -416,13 +467,24 @@ export class TimelineView extends ItemView {
 		const titleText = isAuto
 			? t('autoBackupCardTitle', { label: version.label })
 			: version.label;
-		topRow.createSpan({
+		const labelEl = titleGroup.createSpan({
 			text: titleText,
 			cls: 'mg-version-label',
 		});
+		labelEl.setAttribute('title', titleText);
+
+		const createdDate = new Date(version.createdAt);
+		const fullDateText = formatDateTimeLabel(createdDate);
+		if (!version.label.includes(fullDateText)) {
+			const dateEl = topRow.createSpan({
+				text: formatCompactTimestamp(createdDate),
+				cls: 'mg-version-date',
+			});
+			dateEl.setAttribute('title', fullDateText);
+		}
+
 		topRow.addEventListener('click', () => {
 			if (this.isCompareMode) {
-				const isSelected = this.selectedCompareIds.includes(version.id);
 				if (isSelected || this.selectedCompareIds.length < 2) {
 					this.toggleCompareSelection(version.id, !isSelected);
 				}
@@ -435,14 +497,6 @@ export class TimelineView extends ItemView {
 			);
 		});
 
-		const dateText = formatDateTimeLabel(new Date(version.createdAt));
-		if (!version.label.includes(dateText)) {
-			cardEl.createDiv({
-				text: dateText,
-				cls: 'mg-version-date',
-			});
-		}
-
 		if (version.description && version.description.trim().length > 0) {
 			cardEl.createDiv({
 				text: version.description,
@@ -451,12 +505,16 @@ export class TimelineView extends ItemView {
 		}
 
 		const actionsEl = cardEl.createDiv({ cls: 'mg-version-actions' });
+		const primaryGroup = actionsEl.createDiv({
+			cls: 'mg-version-actions-primary',
+		});
 
-		const compareBtn = actionsEl.createEl('button', {
+		const compareBtn = primaryGroup.createEl('button', {
 			text: t('btnCompare'),
 			cls: 'mg-btn-action',
+			attr: { type: 'button' },
 		});
-		compareBtn.type = 'button';
+		setTooltip(compareBtn, t('tooltipCompareWithCurrent'));
 		compareBtn.addEventListener('click', () => {
 			void this.callbacks.onCompareVersion(
 				file,
@@ -465,29 +523,36 @@ export class TimelineView extends ItemView {
 			);
 		});
 
-		const restoreBtn = actionsEl.createEl('button', {
-			text: t('btnRestore'),
+		const restoreBtn = primaryGroup.createEl('button', {
+			text: t('btnRestoreShort'),
 			cls: 'mg-btn-action',
+			attr: { type: 'button' },
 		});
-		restoreBtn.type = 'button';
+		setTooltip(restoreBtn, t('tooltipRestoreVersion'));
 		restoreBtn.addEventListener('click', () => {
 			this.promptRestore(file, version);
 		});
 
-		const exportBtn = actionsEl.createEl('button', {
-			text: t('btnExport'),
-			cls: 'mg-btn-action',
+		const secondaryGroup = actionsEl.createDiv({
+			cls: 'mg-version-actions-secondary',
 		});
-		exportBtn.type = 'button';
+
+		const exportBtn = secondaryGroup.createEl('button', {
+			cls: 'clickable-icon mg-icon-action',
+			attr: { type: 'button', 'aria-label': t('btnExport') },
+		});
+		setIcon(exportBtn, 'download');
+		setTooltip(exportBtn, t('tooltipExportVersion'));
 		exportBtn.addEventListener('click', () => {
 			void this.exportVersion(file, version);
 		});
 
-		const deleteBtn = actionsEl.createEl('button', {
-			text: t('btnDelete'),
-			cls: 'mg-btn-action mg-btn-delete-version',
+		const deleteBtn = secondaryGroup.createEl('button', {
+			cls: 'clickable-icon mg-icon-action mg-icon-action-danger',
+			attr: { type: 'button', 'aria-label': t('btnDelete') },
 		});
-		deleteBtn.type = 'button';
+		setIcon(deleteBtn, 'trash-2');
+		setTooltip(deleteBtn, t('tooltipDeleteVersion'));
 		deleteBtn.addEventListener('click', () => {
 			this.promptDeleteVersion(file, version);
 		});

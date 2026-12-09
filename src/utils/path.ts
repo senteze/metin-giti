@@ -62,6 +62,29 @@ export function matchesTrackedPath(
 }
 
 /**
+ * Returns true if a Markdown file falls under the auto-backup scope defined by
+ * the plugin settings (all files, or a matching tracked file/folder entry).
+ */
+export function isPathInAutoBackupScope(
+	filePath: string,
+	autoBackupEnabled: boolean,
+	trackingMode: 'all' | 'tracked-only',
+	trackedEntries: Iterable<string>,
+): boolean {
+	if (
+		!autoBackupEnabled ||
+		!filePath.toLowerCase().endsWith('.md') ||
+		filePath.startsWith('.metin-giti/')
+	) {
+		return false;
+	}
+	if (trackingMode === 'all') {
+		return true;
+	}
+	return matchesTrackedPath(filePath, trackedEntries);
+}
+
+/**
  * Returns true if a vault folder is covered by any tracked folder entry.
  */
 export function isFolderTracked(

@@ -44,12 +44,17 @@ export const en: Record<TranslationKey, string> = {
 	settingTrackingOnly: 'Tracked files only',
 	settingNamingFormatName: 'Default / Quick save naming format',
 	settingNamingFormatDesc:
-		'Choose the default label format when no per-file preference is set.',
+		'Label format used for new notes and quick saves. The format you last picked in the save dialog is remembered here automatically.',
 	namingOptionDate: 'Date and time (DD.MM.YYYY HH:mm)',
-	namingOptionSequence: 'Sequential number (v1, v2, v3...)',
+	namingOptionSequence: 'Version number (v1, v2, v3…)',
 	settingExplorerBadgesName: 'Show version badges in file explorer',
 	settingExplorerBadgesDesc:
 		'Displays a version count badge next to notes with saved history in the file explorer.',
+	settingExplorerBadgeVisibilityName: 'Badges for auto-backed-up notes',
+	settingExplorerBadgeVisibilityDesc:
+		'Choose when badges appear on notes covered by auto-backup. "Only when selected / on hover" keeps the file explorer tidy.',
+	badgeVisibilityActiveOrHover: 'Only when selected / on hover',
+	badgeVisibilityAlways: 'Always show',
 	settingTrackedPathsName: 'Tracked files and folders',
 	settingTrackedPathsDesc:
 		'Add a file path (e.g. Notes/thesis.md) or folder path (e.g. Projects/ or Courses/Mechatronics).',
@@ -78,9 +83,9 @@ export const en: Record<TranslationKey, string> = {
 		'If left blank, "{label}" will be assigned automatically.',
 	modalVersionNameDescDate:
 		'If left blank, a date and time label ("{label}") will be assigned.',
-	modalFileNamingName: 'Auto-naming for this file',
+	modalFileNamingName: 'Automatic name format',
 	modalFileNamingDesc:
-		'Format used when the version name is left blank and for quick saves.',
+		'Used when the version name is left blank and for quick saves. "Version number" counts this note\'s manual saves as v1, v2, v3…. Your choice is remembered for next time.',
 	modalDescName: 'Description',
 	modalDescDesc: 'Optionally describe what changed in this version.',
 	modalDescPlaceholder: 'e.g. Reorganized the introduction',
@@ -120,11 +125,17 @@ export const en: Record<TranslationKey, string> = {
 	labelCurrentVersion: 'Current Version',
 	labelSelectedCount: 'Selected: {count}/2',
 	btnCompareSelected: 'Compare Selected',
-	autoBackupGroupShow: '{count} auto-backups — click to view',
-	autoBackupGroupHide: '{count} auto-backups — click to hide',
+	autoBackupGroupLabel: '{count} auto-backups',
 	autoBackupCardTitle: 'Auto-backup • {label}',
 	btnCompare: 'Compare',
 	btnExport: 'Export',
+	btnRestoreShort: 'Restore',
+	timelineVersionCount: '{count} versions',
+	tooltipCompareWithCurrent: 'Compare with the current note',
+	tooltipRestoreVersion: 'Restore the note to this version',
+	tooltipExportVersion: 'Export this version as a separate note',
+	tooltipDeleteVersion: 'Delete this version',
+	tooltipShowAutoBackups: 'Show/hide auto-backups',
 	noticeVersionReadError: "Could not read the selected version's content.",
 	noticeRestoredTo: 'Note restored to "{label}".',
 	noticeExported: 'Version exported: {fileName}',
@@ -175,6 +186,14 @@ export const en: Record<TranslationKey, string> = {
 	// File Explorer Badges
 	badgeManualCount: '{count} manual version(s)',
 	badgeAutoCount: '{count} auto-backup(s)',
+
+	// Badge spotlight hint
+	spotlightTitle: 'Lots of badges here',
+	spotlightMessage:
+		'Quite a few badges have piled up here. You can hide them in settings or show them only when a note is selected.',
+	spotlightOpenSettings: 'Open settings',
+	spotlightGotIt: 'Got it',
+	spotlightClose: 'Close',
 
 	// Baseline Confirm Modal
 	modalBaselineTitle: 'Start Version Tracking',

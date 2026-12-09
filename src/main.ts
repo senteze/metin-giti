@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, MetinGitiSettingTab } from './settings';
 import { VersionStore } from './storage/version-store';
 import { MetinGitiSettings } from './types';
 import { BaselineConfirmModal } from './ui/baseline-confirm-modal';
+import { BadgeSpotlightHint } from './ui/badge-spotlight-hint';
 import { DeleteHistoryModal } from './ui/delete-history-modal';
 import {
 	CURRENT_SIDE_ID,
@@ -14,7 +15,12 @@ import {
 import { FileExplorerBadges } from './ui/file-explorer-badges';
 import { SaveVersionModal } from './ui/save-version-modal';
 import { TIMELINE_VIEW_TYPE, TimelineView } from './ui/timeline-view';
-import { formatDateTimeLabel } from './utils/date';
+import {
+	expandLeafSidebar,
+	getTimelineLeaf,
+	hideTimeline,
+	isTimelineVisible,
+} from './ui/timeline-visibility';
 import {
 	remapPathOnRename,
 	remapTrackedPathsOnRename,
@@ -25,6 +31,7 @@ export default class MetinGitiPlugin extends Plugin {
 	private versionStore!: VersionStore;
 	private autoBackup!: AutoBackupManager;
 	private explorerBadges!: FileExplorerBadges;
+	private badgeSpotlight!: BadgeSpotlightHint;
 	private baselinePromptedPaths: Set<string> = new Set();
 	private isBaselinePromptOpen = false;
 	private isLayoutReady = false;
@@ -56,15 +63,37 @@ export default class MetinGitiPlugin extends Plugin {
 			},
 		);
 
+		this.badgeSpotlight = new BadgeSpotlightHint({
+			isEligible: () =>
+				this.isLayoutReady &&
+				this.settings.showExplorerBadges &&
+				!this.settings.badgeSpotlightDismissed,
+			onDismiss: () => {
+				if (!this.settings.badgeSpotlightDismissed) {
+					this.settings.badgeSpotlightDismissed = true;
+					void this.saveSettings();
+				}
+			},
+			onOpenSettings: () => {
+				this.openPluginSettings();
+			},
+		});
+
 		this.explorerBadges = new FileExplorerBadges(
 			this.app,
 			this.versionStore,
-			this.settings.showExplorerBadges,
-			this.settings.autoBackupEnabled,
-			this.settings.trackingMode,
-			this.settings.trackedFiles,
+			{
+				enabled: this.settings.showExplorerBadges,
+				visibility: this.settings.explorerBadgeVisibility,
+				autoBackupEnabled: this.settings.autoBackupEnabled,
+				trackingMode: this.settings.trackingMode,
+				trackedFiles: this.settings.trackedFiles,
+			},
 			(file) => {
 				void this.handleExplorerBadgeClick(file);
+			},
+			(containers) => {
+				this.badgeSpotlight.evaluate(containers);
 			},
 		);
 
@@ -184,6 +213,12 @@ export default class MetinGitiPlugin extends Plugin {
 			}),
 		);
 
+		this.registerEvent(
+			this.app.workspace.on('resize', () => {
+				this.explorerBadges.requestRefresh();
+			}),
+		);
+
 		this.app.workspace.onLayoutReady(() => {
 			this.isLayoutReady = true;
 			this.explorerBadges.start();
@@ -212,6 +247,7 @@ export default class MetinGitiPlugin extends Plugin {
 	}
 
 	onunload(): void {
+		this.badgeSpotlight?.destroy();
 		this.autoBackup?.destroy();
 		this.explorerBadges?.destroy();
 		this.baselinePromptedPaths.clear();
@@ -225,6 +261,16 @@ export default class MetinGitiPlugin extends Plugin {
 		if (!Array.isArray(this.settings.trackedFiles)) {
 			this.settings.trackedFiles = [];
 		}
+		if (
+			this.settings.explorerBadgeVisibility !== 'always' &&
+			this.settings.explorerBadgeVisibility !== 'active-or-hover'
+		) {
+			this.settings.explorerBadgeVisibility =
+				DEFAULT_SETTINGS.explorerBadgeVisibility;
+		}
+		this.settings.badgeSpotlightDismissed = Boolean(
+			this.settings.badgeSpotlightDismissed,
+		);
 	}
 
 	async saveSettings(): Promise<void> {
@@ -241,28 +287,48 @@ export default class MetinGitiPlugin extends Plugin {
 			this.settings.trackedFiles,
 		);
 		this.autoBackup?.refreshStatusText();
-		this.explorerBadges?.configure(
-			this.settings.showExplorerBadges,
-			this.settings.autoBackupEnabled,
-			this.settings.trackingMode,
-			this.settings.trackedFiles,
-		);
+		this.explorerBadges?.configure({
+			enabled: this.settings.showExplorerBadges,
+			visibility: this.settings.explorerBadgeVisibility,
+			autoBackupEnabled: this.settings.autoBackupEnabled,
+			trackingMode: this.settings.trackingMode,
+			trackedFiles: this.settings.trackedFiles,
+		});
 		this.explorerBadges?.refresh();
 		void this.refreshTimelineViews();
 		void this.refreshDiffViews();
 	}
 
+	private openPluginSettings(): void {
+		const settingManager: unknown = Reflect.get(this.app, 'setting');
+		if (!settingManager || typeof settingManager !== 'object') {
+			return;
+		}
+		const openFn: unknown = Reflect.get(settingManager, 'open');
+		if (typeof openFn === 'function') {
+			(openFn as () => void).call(settingManager);
+		}
+		const openTabByIdFn: unknown = Reflect.get(
+			settingManager,
+			'openTabById',
+		);
+		if (typeof openTabByIdFn === 'function') {
+			(openTabByIdFn as (id: string) => void).call(
+				settingManager,
+				this.manifest.id,
+			);
+		}
+	}
+
 	private async handleExplorerBadgeClick(file: TFile): Promise<void> {
-		const timelineLeaves =
-			this.app.workspace.getLeavesOfType(TIMELINE_VIEW_TYPE);
 		const activeFile = this.app.workspace.getActiveFile();
-		const isSameFileOpenInTimeline =
-			timelineLeaves.length > 0 &&
+		const isSameFileVisible =
+			isTimelineVisible(this.app) &&
 			activeFile instanceof TFile &&
 			activeFile.path === file.path;
 
-		if (isSameFileOpenInTimeline) {
-			this.app.workspace.detachLeavesOfType(TIMELINE_VIEW_TYPE);
+		if (isSameFileVisible) {
+			hideTimeline(this.app);
 			this.explorerBadges.refresh();
 			return;
 		}
@@ -354,7 +420,7 @@ export default class MetinGitiPlugin extends Plugin {
 
 	private async activateTimelineView(): Promise<void> {
 		const { workspace } = this.app;
-		let leaf = workspace.getLeavesOfType(TIMELINE_VIEW_TYPE)[0];
+		let leaf = getTimelineLeaf(this.app);
 		if (!leaf) {
 			const rightLeaf = workspace.getRightLeaf(false);
 			if (rightLeaf) {
@@ -367,6 +433,7 @@ export default class MetinGitiPlugin extends Plugin {
 		}
 
 		if (leaf) {
+			expandLeafSidebar(this.app, leaf);
 			await workspace.revealLeaf(leaf);
 			if (leaf.view instanceof TimelineView) {
 				await leaf.view.refresh();
@@ -435,14 +502,15 @@ export default class MetinGitiPlugin extends Plugin {
 	}
 
 	private async openSaveVersionModalForFile(file: TFile): Promise<void> {
-		const [initialMode, sequencePlaceholder] = await Promise.all([
-			this.versionStore.getFileNamingMode(
-				file,
-				this.settings.namingFormat,
-			),
-			this.versionStore.getDefaultLabel(file, 'sequence'),
-		]);
-		const datePlaceholder = formatDateTimeLabel(new Date());
+		const [initialMode, datePlaceholder, sequencePlaceholder] =
+			await Promise.all([
+				this.versionStore.getFileNamingMode(
+					file,
+					this.settings.namingFormat,
+				),
+				this.versionStore.getDefaultLabel(file, 'date'),
+				this.versionStore.getDefaultLabel(file, 'sequence'),
+			]);
 
 		new SaveVersionModal(
 			this.app,
@@ -456,6 +524,12 @@ export default class MetinGitiPlugin extends Plugin {
 				this.autoBackup.recordBackupTime(savedAt);
 				void this.refreshTimelineViews();
 				this.explorerBadges.refresh();
+			},
+			async (nextMode) => {
+				if (this.settings.namingFormat !== nextMode) {
+					this.settings.namingFormat = nextMode;
+					await this.saveSettings();
+				}
 			},
 		).open();
 	}

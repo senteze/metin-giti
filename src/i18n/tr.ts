@@ -42,12 +42,17 @@ export const tr = {
 	settingTrackingOnly: 'Sadece takip edilen dosyalar',
 	settingNamingFormatName: 'Varsayılan / Hızlı kayıt isimlendirme biçimi',
 	settingNamingFormatDesc:
-		'Dosya için özel bir seçim yapılmadığında kullanılacak varsayılan etiket biçimini seçin.',
+		'Yeni notlarda ve hızlı kayıtta kullanılacak etiket biçimi. Kayıt penceresinde en son seçtiğiniz biçim burada otomatik olarak hatırlanır.',
 	namingOptionDate: 'Tarih ve saat (GG.AA.YYYY SS:DD)',
-	namingOptionSequence: 'Sıralı numara (v1, v2, v3...)',
+	namingOptionSequence: 'Sıra numarası (v1, v2, v3…)',
 	settingExplorerBadgesName: 'Dosya gezgininde sürüm rozetlerini göster',
 	settingExplorerBadgesDesc:
 		'Sol dosya gezgininde sürüm geçmişi olan notların yanında sürüm sayısı rozetini gösterir.',
+	settingExplorerBadgeVisibilityName: 'Oto-yedek kapsamındaki rozetler',
+	settingExplorerBadgeVisibilityDesc:
+		'Otomatik yedeklenen notlardaki rozetlerin ne zaman görüneceğini seçin. "Sadece seçili / üzerine gelince" seçeneği dosya gezginindeki kalabalığı azaltır.',
+	badgeVisibilityActiveOrHover: 'Sadece seçili / üzerine gelince göster',
+	badgeVisibilityAlways: 'Her zaman göster',
 	settingTrackedPathsName: 'Takip edilen dosya ve klasörler',
 	settingTrackedPathsDesc:
 		'Dosya yolu (örn. Notlar/tez.md) veya klasör yolu (örn. Projeler/ ya da Dersler/Mekatronik) ekleyin.',
@@ -76,9 +81,9 @@ export const tr = {
 		'Boş bırakırsanız otomatik olarak "{label}" atanır.',
 	modalVersionNameDescDate:
 		'Boş bırakırsanız tarih ve saat etiketi ("{label}") atanır.',
-	modalFileNamingName: 'Bu dosya için otomatik isimlendirme',
+	modalFileNamingName: 'Otomatik ad biçimi',
 	modalFileNamingDesc:
-		'Sürüm adı boş bırakıldığında ve hızlı kayıtta kullanılacak biçim.',
+		'Sürüm adı boş bırakılırsa ve hızlı kayıtta kullanılır. "Sıra numarası" bu notun manuel kayıtlarını v1, v2, v3… diye sayar. Seçiminiz sonraki kayıtlar için hatırlanır.',
 	modalDescName: 'Açıklama',
 	modalDescDesc:
 		'İsteğe bağlı olarak bu sürümde neler değiştiğini yazın.',
@@ -120,11 +125,17 @@ export const tr = {
 	labelCurrentVersion: 'Güncel Hal',
 	labelSelectedCount: 'Seçilen: {count}/2',
 	btnCompareSelected: 'Seçilenleri Karşılaştır',
-	autoBackupGroupShow: '{count} otomatik yedek — görmek için tıkla',
-	autoBackupGroupHide: '{count} otomatik yedek — gizlemek için tıkla',
+	autoBackupGroupLabel: '{count} otomatik yedek',
 	autoBackupCardTitle: 'Oto-yedek • {label}',
 	btnCompare: 'Karşılaştır',
 	btnExport: 'Dışa Aktar',
+	btnRestoreShort: 'Geri yükle',
+	timelineVersionCount: '{count} sürüm',
+	tooltipCompareWithCurrent: 'Güncel hal ile karşılaştır',
+	tooltipRestoreVersion: 'Notu bu sürüme geri döndür',
+	tooltipExportVersion: 'Bu sürümü ayrı bir not olarak dışa aktar',
+	tooltipDeleteVersion: 'Bu sürümü sil',
+	tooltipShowAutoBackups: 'Otomatik yedekleri göster/gizle',
 	noticeVersionReadError: 'Seçilen sürümün içeriği okunamadı.',
 	noticeRestoredTo: 'Not "{label}" sürümüne döndürüldü.',
 	noticeExported: 'Sürüm dışa aktarıldı: {fileName}',
@@ -173,6 +184,14 @@ export const tr = {
 	// File Explorer Badges
 	badgeManualCount: '{count} manuel sürüm',
 	badgeAutoCount: '{count} otomatik yedek',
+
+	// Badge spotlight hint
+	spotlightTitle: 'Rozetler kalabalıklaştı',
+	spotlightMessage:
+		'Burada fazla rozet birikti. İstersen ayarlardan rozetleri gizleyebilir veya yalnızca seçiliyken gösterebilirsin.',
+	spotlightOpenSettings: 'Ayarları aç',
+	spotlightGotIt: 'Anladım',
+	spotlightClose: 'Kapat',
 
 	// Baseline Confirm Modal
 	modalBaselineTitle: 'Sürüm Takibini Başlat',

@@ -9,6 +9,9 @@ export class SaveVersionModal extends Modal {
 	private readonly datePlaceholder: string;
 	private readonly sequencePlaceholder: string;
 	private readonly onSaved?: (savedAt: Date) => void;
+	private readonly onNamingModeChange?: (
+		mode: FileNamingMode,
+	) => Promise<void> | void;
 
 	private currentNamingMode: FileNamingMode;
 	private labelValue = '';
@@ -23,6 +26,7 @@ export class SaveVersionModal extends Modal {
 		datePlaceholder: string,
 		sequencePlaceholder: string,
 		onSaved?: (savedAt: Date) => void,
+		onNamingModeChange?: (mode: FileNamingMode) => Promise<void> | void,
 	) {
 		super(app);
 		this.file = file;
@@ -31,6 +35,7 @@ export class SaveVersionModal extends Modal {
 		this.datePlaceholder = datePlaceholder;
 		this.sequencePlaceholder = sequencePlaceholder;
 		this.onSaved = onSaved;
+		this.onNamingModeChange = onNamingModeChange;
 	}
 
 	onOpen(): void {
@@ -82,6 +87,7 @@ export class SaveVersionModal extends Modal {
 							this.getPlaceholder(nextMode),
 						);
 						await this.store.setFileNamingMode(this.file, nextMode);
+						await this.onNamingModeChange?.(nextMode);
 					}),
 			);
 

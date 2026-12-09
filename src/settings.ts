@@ -12,6 +12,7 @@ import {
 import { LanguagePreference, t } from './i18n';
 import type MetinGitiPlugin from './main';
 import {
+	ExplorerBadgeVisibility,
 	FileNamingMode,
 	MetinGitiSettings,
 	TrackingMode,
@@ -29,6 +30,8 @@ export const DEFAULT_SETTINGS: MetinGitiSettings = {
 	trackedFiles: [],
 	namingFormat: 'date',
 	showExplorerBadges: true,
+	explorerBadgeVisibility: 'active-or-hover',
+	badgeSpotlightDismissed: false,
 };
 
 export class MetinGitiSettingTab extends PluginSettingTab {
@@ -162,6 +165,19 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 					key: 'showExplorerBadges',
 				},
 			},
+			{
+				name: t('settingExplorerBadgeVisibilityName'),
+				desc: t('settingExplorerBadgeVisibilityDesc'),
+				visible: () => this.plugin.settings.showExplorerBadges,
+				control: {
+					type: 'dropdown',
+					key: 'explorerBadgeVisibility',
+					options: {
+						'active-or-hover': t('badgeVisibilityActiveOrHover'),
+						always: t('badgeVisibilityAlways'),
+					},
+				},
+			},
 		];
 	}
 
@@ -219,6 +235,12 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				break;
 			case 'showExplorerBadges':
 				this.plugin.settings.showExplorerBadges = Boolean(value);
+				await this.plugin.saveSettings();
+				this.refreshUI();
+				break;
+			case 'explorerBadgeVisibility':
+				this.plugin.settings.explorerBadgeVisibility =
+					value === 'always' ? 'always' : 'active-or-hover';
 				await this.plugin.saveSettings();
 				break;
 			default:
@@ -391,8 +413,29 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 					.onChange(async (value) => {
 						this.plugin.settings.showExplorerBadges = value;
 						await this.plugin.saveSettings();
+						this.renderLegacySettings();
 					}),
 			);
+
+		if (this.plugin.settings.showExplorerBadges) {
+			new Setting(containerEl)
+				.setName(t('settingExplorerBadgeVisibilityName'))
+				.setDesc(t('settingExplorerBadgeVisibilityDesc'))
+				.addDropdown((dropdown) =>
+					dropdown
+						.addOption(
+							'active-or-hover',
+							t('badgeVisibilityActiveOrHover'),
+						)
+						.addOption('always', t('badgeVisibilityAlways'))
+						.setValue(this.plugin.settings.explorerBadgeVisibility)
+						.onChange(async (value) => {
+							this.plugin.settings.explorerBadgeVisibility =
+								value as ExplorerBadgeVisibility;
+							await this.plugin.saveSettings();
+						}),
+				);
+		}
 	}
 
 	private renderTrackedPathsSection(containerEl: HTMLElement): void {

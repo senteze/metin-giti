@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { formatDateTimeLabel } from '../utils/date';
 import { computeContentHash, generateId } from '../utils/hash';
+import { makeUniqueLabel, nextSequentialLabel } from '../utils/label';
 import {
 	ArchiveAppendItem,
 	buildAppendedArchive,
@@ -190,18 +191,23 @@ export class VersionStore {
 		file: TFile,
 		namingMode: FileNamingMode,
 	): Promise<string> {
-		if (namingMode === 'date') {
-			return formatDateTimeLabel(new Date());
-		}
-
+		const now = new Date();
 		return this.enqueue(async () => {
 			const index = await this.readIndex();
 			const docId = index[file.path];
 			if (!docId) {
-				return 'v1';
+				return namingMode === 'sequence'
+					? 'v1'
+					: formatDateTimeLabel(now);
 			}
 			const meta = await this.readDocMeta(docId, file.path);
-			return this.computeSequentialLabel(meta);
+			if (namingMode === 'sequence') {
+				return this.computeSequentialLabel(meta);
+			}
+			return makeUniqueLabel(
+				formatDateTimeLabel(now),
+				meta.versions.map((version) => version.label),
+			);
 		});
 	}
 
@@ -358,6 +364,9 @@ export class VersionStore {
 			await this.app.vault.adapter.write(snapshotPath, content);
 
 			meta.filePath = file.path;
+			if (options.kind === 'manual' && !meta.namingMode) {
+				meta.namingMode = effectiveMode;
+			}
 			meta.versions.unshift(versionMeta);
 
 			const snapshotPathsToDelete: string[] = [];
@@ -719,27 +728,34 @@ export class VersionStore {
 		now: Date,
 		kind: VersionMeta['kind'],
 	): string {
+		const existingLabels = meta.versions.map((version) => version.label);
 		if (kind === 'auto') {
 			if (namingMode === 'sequence') {
 				const manualCount = meta.versions.filter(
 					(version) => version.kind === 'manual',
 				).length;
-				return `v${manualCount} · ${formatDateTimeLabel(now)}`;
+				return makeUniqueLabel(
+					`v${manualCount} · ${formatDateTimeLabel(now)}`,
+					existingLabels,
+				);
 			}
-			return formatDateTimeLabel(now);
+			return makeUniqueLabel(formatDateTimeLabel(now), existingLabels);
 		}
 
 		if (namingMode === 'sequence') {
 			return this.computeSequentialLabel(meta);
 		}
-		return formatDateTimeLabel(now);
+		return makeUniqueLabel(formatDateTimeLabel(now), existingLabels);
 	}
 
 	private computeSequentialLabel(meta: DocHistoryMeta): string {
 		const manualCount = meta.versions.filter(
 			(version) => version.kind === 'manual',
 		).length;
-		return `v${manualCount + 1}`;
+		return nextSequentialLabel(
+			meta.versions.map((version) => version.label),
+			manualCount,
+		);
 	}
 
 	private enqueue<T>(task: () => Promise<T>): Promise<T> {

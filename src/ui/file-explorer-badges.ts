@@ -1,44 +1,62 @@
 import { App, TFile, setIcon } from 'obsidian';
 import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
-import { TrackingMode, VersionCountSummary } from '../types';
-import { isFolderTracked } from '../utils/path';
-import { TIMELINE_VIEW_TYPE } from './timeline-view';
+import {
+	ExplorerBadgeVisibility,
+	TrackingMode,
+	VersionCountSummary,
+} from '../types';
+import { isFolderTracked, isPathInAutoBackupScope } from '../utils/path';
+import { isTimelineVisible } from './timeline-visibility';
 
-const BADGE_CLASS = 'mg-explorer-badge';
+export const BADGE_CLASS = 'mg-explorer-badge';
+export const QUIET_BADGE_CLASS = 'mg-explorer-badge-quiet';
 const ACTIVE_BADGE_CLASS = 'mg-explorer-badge-active';
 const AUTO_ONLY_CLASS = 'mg-explorer-badge-auto-only';
 const FOLDER_BADGE_CLASS = 'mg-folder-auto-badge';
+const FOLDER_FOCUSED_CLASS = 'mg-folder-focused';
 const OBSERVER_DEBOUNCE_MS = 120;
+
+export interface FileExplorerBadgesConfig {
+	enabled: boolean;
+	visibility: ExplorerBadgeVisibility;
+	autoBackupEnabled: boolean;
+	trackingMode: TrackingMode;
+	trackedFiles: string[];
+}
 
 export class FileExplorerBadges {
 	private readonly app: App;
 	private readonly store: VersionStore;
 	private readonly onBadgeClick: (file: TFile) => void;
+	private readonly onAfterRender?: (containers: HTMLElement[]) => void;
 
 	private enabled: boolean;
+	private visibility: ExplorerBadgeVisibility;
 	private autoBackupEnabled: boolean;
 	private trackingMode: TrackingMode;
 	private trackedFiles: string[];
 	private observers: Map<HTMLElement, MutationObserver> = new Map();
+	private clickHandlers: Map<HTMLElement, (evt: MouseEvent) => void> =
+		new Map();
 	private debounceTimer: number | null = null;
 
 	constructor(
 		app: App,
 		store: VersionStore,
-		enabled: boolean,
-		autoBackupEnabled: boolean,
-		trackingMode: TrackingMode,
-		trackedFiles: string[],
+		config: FileExplorerBadgesConfig,
 		onBadgeClick: (file: TFile) => void,
+		onAfterRender?: (containers: HTMLElement[]) => void,
 	) {
 		this.app = app;
 		this.store = store;
-		this.enabled = enabled;
-		this.autoBackupEnabled = autoBackupEnabled;
-		this.trackingMode = trackingMode;
-		this.trackedFiles = trackedFiles;
+		this.enabled = config.enabled;
+		this.visibility = config.visibility;
+		this.autoBackupEnabled = config.autoBackupEnabled;
+		this.trackingMode = config.trackingMode;
+		this.trackedFiles = config.trackedFiles;
 		this.onBadgeClick = onBadgeClick;
+		this.onAfterRender = onAfterRender;
 	}
 
 	start(): void {
@@ -46,16 +64,12 @@ export class FileExplorerBadges {
 		this.renderAllBadges();
 	}
 
-	configure(
-		enabled: boolean,
-		autoBackupEnabled: boolean,
-		trackingMode: TrackingMode,
-		trackedFiles: string[],
-	): void {
-		this.enabled = enabled;
-		this.autoBackupEnabled = autoBackupEnabled;
-		this.trackingMode = trackingMode;
-		this.trackedFiles = trackedFiles;
+	configure(config: FileExplorerBadgesConfig): void {
+		this.enabled = config.enabled;
+		this.visibility = config.visibility;
+		this.autoBackupEnabled = config.autoBackupEnabled;
+		this.trackingMode = config.trackingMode;
+		this.trackedFiles = config.trackedFiles;
 
 		if (!this.enabled && !this.autoBackupEnabled) {
 			this.clearDebounce();
@@ -75,6 +89,16 @@ export class FileExplorerBadges {
 		this.renderAllBadges();
 	}
 
+	/**
+	 * Debounced variant of {@link refresh} for high-frequency events (resize).
+	 */
+	requestRefresh(): void {
+		if (!this.enabled && !this.autoBackupEnabled) {
+			return;
+		}
+		this.scheduleRefresh();
+	}
+
 	destroy(): void {
 		this.clearDebounce();
 		this.disconnectObservers();
@@ -89,6 +113,11 @@ export class FileExplorerBadges {
 			if (!activeSet.has(el)) {
 				observer.disconnect();
 				this.observers.delete(el);
+				const handler = this.clickHandlers.get(el);
+				if (handler) {
+					el.removeEventListener('click', handler, true);
+					this.clickHandlers.delete(el);
+				}
 			}
 		}
 
@@ -110,6 +139,37 @@ export class FileExplorerBadges {
 				subtree: true,
 			});
 			this.observers.set(container, observer);
+
+			const onContainerClick = (evt: MouseEvent) => {
+				this.handleContainerClick(container, evt);
+			};
+			container.addEventListener('click', onContainerClick, true);
+			this.clickHandlers.set(container, onContainerClick);
+		}
+	}
+
+	private handleContainerClick(
+		container: HTMLElement,
+		evt: MouseEvent,
+	): void {
+		const target = evt.target;
+		if (!(target instanceof HTMLElement)) {
+			return;
+		}
+		const folderTitle = target.closest<HTMLElement>('.nav-folder-title');
+		const clickedFolder = folderTitle?.closest<HTMLElement>('.nav-folder');
+
+		const previousFocused = container.querySelectorAll<HTMLElement>(
+			`.${FOLDER_FOCUSED_CLASS}`,
+		);
+		for (const el of Array.from(previousFocused)) {
+			if (el !== clickedFolder) {
+				el.removeClass(FOLDER_FOCUSED_CLASS);
+			}
+		}
+
+		if (clickedFolder) {
+			clickedFolder.addClass(FOLDER_FOCUSED_CLASS);
 		}
 	}
 
@@ -157,6 +217,10 @@ export class FileExplorerBadges {
 			observer.disconnect();
 		}
 		this.observers.clear();
+		for (const [el, handler] of this.clickHandlers.entries()) {
+			el.removeEventListener('click', handler, true);
+		}
+		this.clickHandlers.clear();
 	}
 
 	private getExplorerContainers(): HTMLElement[] {
@@ -171,9 +235,7 @@ export class FileExplorerBadges {
 	}
 
 	private getActiveTimelineFilePath(): string | null {
-		const timelineLeaves =
-			this.app.workspace.getLeavesOfType(TIMELINE_VIEW_TYPE);
-		if (timelineLeaves.length === 0) {
+		if (!isTimelineVisible(this.app)) {
 			return null;
 		}
 		const activeFile = this.app.workspace.getActiveFile();
@@ -186,9 +248,31 @@ export class FileExplorerBadges {
 		return null;
 	}
 
+	/**
+	 * True when the badge of this note should stay quiet (hidden until the note
+	 * is selected/hovered or its folder is focused) to reduce explorer noise.
+	 */
+	private isQuietBadge(filePath: string): boolean {
+		if (this.visibility !== 'active-or-hover' || !this.autoBackupEnabled) {
+			return false;
+		}
+		if (
+			isPathInAutoBackupScope(
+				filePath,
+				this.autoBackupEnabled,
+				this.trackingMode,
+				this.trackedFiles,
+			)
+		) {
+			return true;
+		}
+		return this.store.isFileAutoBackupTrackedSync(filePath);
+	}
+
 	private renderAllBadges(): void {
 		const activeTimelinePath = this.getActiveTimelineFilePath();
-		for (const container of this.getExplorerContainers()) {
+		const containers = this.getExplorerContainers();
+		for (const container of containers) {
 			const titleEls = container.querySelectorAll<HTMLElement>(
 				'.nav-file-title[data-path]',
 			);
@@ -206,6 +290,10 @@ export class FileExplorerBadges {
 			for (const folderEl of Array.from(folderEls)) {
 				this.syncFolderBadgeForElement(folderEl);
 			}
+		}
+
+		if (this.enabled && containers.length > 0) {
+			this.onAfterRender?.(containers);
 		}
 	}
 
@@ -232,6 +320,7 @@ export class FileExplorerBadges {
 		const nextState = `${isLatestAuto ? 'auto' : 'manual'}:${summary.manualCount}`;
 		const isActive =
 			activeTimelinePath !== null && filePath === activeTimelinePath;
+		const isQuiet = this.isQuietBadge(filePath);
 		const tooltip = this.formatTooltip(summary);
 
 		if (existing) {
@@ -240,6 +329,7 @@ export class FileExplorerBadges {
 			}
 			existing.toggleClass(AUTO_ONLY_CLASS, isAutoOnly);
 			existing.toggleClass(ACTIVE_BADGE_CLASS, isActive);
+			existing.toggleClass(QUIET_BADGE_CLASS, isQuiet);
 			if (existing.getAttribute('title') !== tooltip) {
 				existing.setAttribute('title', tooltip);
 				existing.setAttribute('aria-label', tooltip);
@@ -252,6 +342,7 @@ export class FileExplorerBadges {
 		});
 		this.renderBadgeContent(badgeEl, summary);
 		badgeEl.toggleClass(ACTIVE_BADGE_CLASS, isActive);
+		badgeEl.toggleClass(QUIET_BADGE_CLASS, isQuiet);
 		badgeEl.setAttribute('title', tooltip);
 		badgeEl.setAttribute('aria-label', tooltip);
 		badgeEl.addEventListener('click', (evt) => {
@@ -350,6 +441,12 @@ export class FileExplorerBadges {
 			);
 			for (const badge of Array.from(folderBadges)) {
 				badge.remove();
+			}
+			const focusedFolders = container.querySelectorAll<HTMLElement>(
+				`.${FOLDER_FOCUSED_CLASS}`,
+			);
+			for (const folder of Array.from(focusedFolders)) {
+				folder.removeClass(FOLDER_FOCUSED_CLASS);
 			}
 		}
 	}
