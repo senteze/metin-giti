@@ -7,12 +7,13 @@
 ## Neler Sunar?
 
 ### Sürümleri istediğiniz gibi kaydedin
-- **Hızlı Sürüm Kaydet** ile tek tıkla anında kayıt alın (sol şerit veya komut paleti).
-- **Sürüm Kaydet** ile isim ve kısa bir açıklama ekleyin.
+- **Hızlı Sürüm Kaydet** ile tek tıkla anında kayıt alın (sol şerit, komut paleti veya dosya gezgini sağ tık menüsü).
+- **Sürüm Kaydet** ile isim ve kısa bir açıklama ekleyin (`Enter` / `Ctrl+Enter` ile anında kaydedin).
 - Adlandırma biçimini seçin: `v1, v2, v3...` ya da tarih ve saat. Kayıt penceresinde en son seçtiğiniz biçim sonraki notlar için otomatik olarak hatırlanır ve aynı dakika içinde alınan kayıtlarda etiketler çakışmaz.
 
 ### Her not için bir zaman çizelgesi
-- Dar yan panellere de rahatça sığan yenilenen zaman çizelgesi, tüm sürümleri en yeni en üstte olacak şekilde listeler.
+- Dar yan panellere de rahatça sığan zaman çizelgesi, tüm sürümleri en yeni en üstte olacak şekilde listeler; dahili **arama** ve **Tümü / Manuel** filtreleriyle aradığınız sürümü hızla bulabilirsiniz.
+- Kayıtlı manuel sürümlerin adını ve açıklamasını sonradan **Düzenle**yin ya da önemli bir otomatik yedeği tek tıkla **kalıcı manuel sürüme dönüştürün**.
 - Tek tıkla **Eski Haline Dön**. Notunuzda kaydedilmemiş değişiklik varsa önce bir güvenlik kopyası alınır.
 - İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**ın ya da tekil sürümleri güvenle **Sil**in.
 
@@ -28,9 +29,10 @@
 - **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunu seçin. Notları veya klasörleri yeniden adlandırsanız ya da taşısanız da takip listesi ve bekleyen oto-kayıtlar kesintisiz taşınır.
 
 ### Derli toplu bir kasa
-- Oto-kayıtlar anında yazılır (Obsidian beklenmedik kapansa bile güvende kalır), sonraki manuel kayıtta tek bir `auto-archive.md` dosyasında paketlenir.
+- Oto-kayıtlar anında yazılır (Obsidian beklenmedik kapansa bile güvende kalır), sonraki manuel kayıtta tek bir `auto-archive.md` dosyasında paketlenir (not başına en güncel 30 oto-yedek saklanır).
 - En son manuel kayıtlarınız ayrı dosya olarak kalır (varsayılan 5, ayarlardan değiştirilebilir); daha eskileri `manual-archive.md` dosyasına taşınır.
 - Zaman çizelgesi, karşılaştırma, geri yükleme ve dışa aktarma arşivlenmiş sürümlerde de aynı şekilde çalışır.
+- **Ayarlar → Metin Giti → Depolama ve bakım** altından toplam depolama boyutunu görüntüleyin ve silinmiş notlardan kalan sahipsiz geçmişleri tek tıkla temizleyin.
 - Her şey gizli `.metin-giti/` klasöründe durur. Notlarınıza ve YAML üst verisine dokunulmaz.
 
 ### Dosya gezgininde özelleştirilebilir küçük rozetler
@@ -38,7 +40,8 @@
 - Küçük bir geçmiş ikonu, son kaydın otomatik olduğunu belirtir; ikon yoksa son kayıt manueldir.
 - Rozete tıklayınca notun zaman çizelgesi açılır; aynı notun rozetine tekrar tıklayınca sağ panel kapanır.
 - **Ayarlar → Metin Giti → Görünüm** altından rozet davranışını ince ayarlayın: klasör dışındaki tek notlar (varsayılan: yalnızca tıklanınca/seçiliyken) ve klasör içindeki notlar (varsayılan: seçili, üzerine gelince veya klasör odaklı) için ayrı görünürlük modları; tek kayıtlı (`1`) rozetleri gizleme, sadece oto-yedekli not ikonu ve klasör kalkan ikonu seçenekleri.
-- Geçmişi olan bir notu sildiğinizde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneğini siz belirlersiniz.
+- Dosya gezgininde herhangi bir nota sağ tıklayarak **Sürüm geçmişini göster**, **Sürüm kaydet…** veya **Hızlı sürüm kaydet** işlemlerine doğrudan ulaşabilirsiniz.
+- Geçmişi olan bir veya birden fazla notu sildiğinizde tek bir onay penceresinde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneğini siz belirlersiniz.
 
 ### Türkçe ve İngilizce
 Obsidian dilinize otomatik uyum sağlar; isterseniz **Ayarlar → Metin Giti** üzerinden değiştirebilirsiniz.
