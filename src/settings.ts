@@ -658,11 +658,7 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 	private configureStorageCleanupSetting(setting: Setting): void {
 		setting.addButton((btn) => {
 			btn.setButtonText(t('btnCleanupOrphans'));
-			if (typeof btn.setDestructive === 'function') {
-				btn.setDestructive();
-			} else {
-				btn.buttonEl.addClass('mod-warning');
-			}
+			btn.buttonEl.addClass('mod-warning');
 			btn.onClick(() => {
 				btn.setDisabled(true);
 				void (async () => {
