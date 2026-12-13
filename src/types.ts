@@ -56,6 +56,24 @@ export interface VersionCountSummary {
 	latestKind?: VersionKind;
 }
 
+export interface StorageStats {
+	totalBytes: number;
+	trackedNotes: number;
+	totalVersions: number;
+	orphanHistoryCount: number;
+}
+
+export interface OrphanCleanupResult {
+	removedDirs: number;
+	removedIndexEntries: number;
+}
+
+export interface UpdateVersionMetadataOptions {
+	label?: string;
+	description?: string;
+	promoteToManual?: boolean;
+}
+
 export interface MetinGitiSettings {
 	language: LanguagePreference;
 	autoBackupEnabled: boolean;

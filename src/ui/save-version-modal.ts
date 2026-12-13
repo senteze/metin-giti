@@ -57,6 +57,7 @@ export class SaveVersionModal extends Modal {
 		});
 
 		let nameInput: TextComponent | null = null;
+		let saveBtn: HTMLButtonElement | null = null;
 		const nameSetting = new Setting(contentEl)
 			.setName(t('modalVersionName'))
 			.setDesc(this.getNameDesc(this.currentNamingMode))
@@ -68,6 +69,12 @@ export class SaveVersionModal extends Modal {
 					this.labelValue = value;
 				});
 				text.inputEl.addClass('mg-input-full');
+				text.inputEl.addEventListener('keydown', (evt) => {
+					if (evt.key === 'Enter' && !evt.isComposing && saveBtn) {
+						evt.preventDefault();
+						void this.handleSave(saveBtn);
+					}
+				});
 				window.setTimeout(() => text.inputEl.focus(), 10);
 			});
 
@@ -102,6 +109,16 @@ export class SaveVersionModal extends Modal {
 				);
 				area.inputEl.rows = 3;
 				area.inputEl.addClass('mg-textarea-full');
+				area.inputEl.addEventListener('keydown', (evt) => {
+					if (
+						evt.key === 'Enter' &&
+						(evt.ctrlKey || evt.metaKey) &&
+						saveBtn
+					) {
+						evt.preventDefault();
+						void this.handleSave(saveBtn);
+					}
+				});
 			});
 
 		const actionsEl = contentEl.createDiv({ cls: 'mg-modal-actions' });
@@ -115,13 +132,14 @@ export class SaveVersionModal extends Modal {
 			this.close();
 		});
 
-		const saveBtn = actionsEl.createEl('button', {
+		saveBtn = actionsEl.createEl('button', {
 			text: t('btnSave'),
 			cls: 'mod-cta mg-btn-primary',
 		});
 		saveBtn.type = 'button';
-		saveBtn.addEventListener('click', () => {
-			void this.handleSave(saveBtn);
+		const submitBtn = saveBtn;
+		submitBtn.addEventListener('click', () => {
+			void this.handleSave(submitBtn);
 		});
 	}
 

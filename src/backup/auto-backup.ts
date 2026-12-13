@@ -12,6 +12,7 @@ import {
 } from '../utils/path';
 
 const RESTORE_SUPPRESS_TTL_MS = 3500;
+const RECENT_ACTIVE_GRACE_MS = 5000;
 
 export class AutoBackupManager {
 	private readonly app: App;
@@ -28,6 +29,8 @@ export class AutoBackupManager {
 	private suppressedUntil: Map<string, number> = new Map();
 	private restoredHashes: Map<string, string> = new Map();
 	private lastNotifiedThresholdMultiple: Map<string, number> = new Map();
+	private recentActiveUntil: Map<string, number> = new Map();
+	private currentActivePath: string | null = null;
 	private runningFiles: Set<string> = new Set();
 	private lastBackupDate: Date | null = null;
 
@@ -122,6 +125,23 @@ export class AutoBackupManager {
 	}
 
 	/**
+	 * Records active file transitions so a note edited right before switching tabs
+	 * still receives Obsidian's debounced modify event within a short grace window.
+	 */
+	notifyActiveFile(filePath: string | null): void {
+		if (
+			this.currentActivePath &&
+			this.currentActivePath !== filePath
+		) {
+			this.recentActiveUntil.set(
+				this.currentActivePath,
+				Date.now() + RECENT_ACTIVE_GRACE_MS,
+			);
+		}
+		this.currentActivePath = filePath;
+	}
+
+	/**
 	 * Cancels any pending auto-backup timer and clears transient state for a file.
 	 */
 	cancelForFile(filePath: string): void {
@@ -129,6 +149,10 @@ export class AutoBackupManager {
 		this.suppressedUntil.delete(filePath);
 		this.restoredHashes.delete(filePath);
 		this.lastNotifiedThresholdMultiple.delete(filePath);
+		this.recentActiveUntil.delete(filePath);
+		if (this.currentActivePath === filePath) {
+			this.currentActivePath = null;
+		}
 	}
 
 	/**
@@ -139,6 +163,17 @@ export class AutoBackupManager {
 		this.remapMapKeys(this.suppressedUntil, oldPath, newPath);
 		this.remapMapKeys(this.restoredHashes, oldPath, newPath);
 		this.remapMapKeys(this.lastNotifiedThresholdMultiple, oldPath, newPath);
+		this.remapMapKeys(this.recentActiveUntil, oldPath, newPath);
+		if (this.currentActivePath !== null) {
+			const remappedActive = remapPathOnRename(
+				this.currentActivePath,
+				oldPath,
+				newPath,
+			);
+			if (remappedActive !== null) {
+				this.currentActivePath = remappedActive;
+			}
+		}
 
 		for (const filePath of Array.from(this.timers.keys())) {
 			const remappedPath = remapPathOnRename(filePath, oldPath, newPath);
@@ -195,8 +230,15 @@ export class AutoBackupManager {
 		}
 
 		const activeFile = this.app.workspace.getActiveFile();
-		if (!activeFile || activeFile.path !== file.path) {
-			return;
+		const isActive = activeFile !== null && activeFile.path === file.path;
+		if (!isActive) {
+			const graceExpiry = this.recentActiveUntil.get(file.path);
+			if (graceExpiry === undefined || Date.now() > graceExpiry) {
+				if (graceExpiry !== undefined) {
+					this.recentActiveUntil.delete(file.path);
+				}
+				return;
+			}
 		}
 
 		this.scheduleDebounceForFile(file.path);
@@ -224,6 +266,8 @@ export class AutoBackupManager {
 		this.suppressedUntil.clear();
 		this.restoredHashes.clear();
 		this.lastNotifiedThresholdMultiple.clear();
+		this.recentActiveUntil.clear();
+		this.currentActivePath = null;
 		this.runningFiles.clear();
 	}
 

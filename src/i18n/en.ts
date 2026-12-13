@@ -51,9 +51,6 @@ export const en: Record<TranslationKey, string> = {
 	settingExplorerBadgesName: 'Show version badges in file explorer',
 	settingExplorerBadgesDesc:
 		'Displays a version count badge next to notes with saved history in the file explorer.',
-	settingExplorerBadgeVisibilityName: 'Badges for auto-backed-up notes',
-	settingExplorerBadgeVisibilityDesc:
-		'Choose when badges appear on notes covered by auto-backup.',
 	settingRootFileBadgesName: 'Badges for root-level (standalone) notes',
 	settingRootFileBadgesDesc:
 		'Choose when version badges appear next to notes outside any folder.',
@@ -122,8 +119,51 @@ export const en: Record<TranslationKey, string> = {
 	modalDeleteHistoryTitle: 'Delete Version History?',
 	modalDeleteHistorySuffix:
 		' was deleted. Permanently delete its {count} saved version(s) as well?',
+	modalDeleteHistoryBatchMessage:
+		'{fileCount} deleted notes have {versionCount} saved version(s) in total. Permanently delete their version histories as well?',
 	btnKeepHistory: 'Keep History',
 	btnDeleteHistory: 'Delete History',
+	noticeBatchHistoryDeleted: 'Deleted version history for {count} note(s).',
+
+	// Edit / Promote Version Modal
+	modalEditVersionTitle: 'Edit Version',
+	modalPromoteVersionTitle: 'Promote to Manual Version',
+	modalPromoteVersionHint:
+		'This auto-backup will be converted into a permanent manual version and will never be auto-pruned.',
+	btnPromoteSave: 'Promote to Manual',
+	noticeVersionUpdated: 'Version details updated.',
+	noticeVersionPromoted: 'Auto-backup promoted to manual version "{label}".',
+	noticeVersionUpdateError: 'An error occurred while updating the version.',
+	tooltipEditVersion: 'Edit version name and description',
+	tooltipPromoteVersion: 'Promote to a permanent manual version',
+
+	// Timeline Search & Filter
+	timelineSearchPlaceholder: 'Search versions…',
+	timelineFilterAll: 'All',
+	timelineFilterManual: 'Manual',
+	timelineFilterEmpty: 'No versions match the current search or filter.',
+
+	// Storage & Maintenance Settings
+	settingStorageHeading: 'Storage and maintenance',
+	settingStorageSummaryName: 'Storage usage',
+	settingStorageSummaryLoading: 'Calculating…',
+	settingStorageSummaryDesc:
+		'{notes} note(s), {versions} version(s) — {size} total',
+	settingStorageOrphanSummary:
+		' ({orphans} orphan history entry/entries from deleted notes)',
+	settingStorageCleanupName: 'Clean up orphan histories',
+	settingStorageCleanupDesc:
+		'Permanently removes leftover version history folders belonging to notes that no longer exist in the vault.',
+	btnCleanupOrphans: 'Clean up',
+	btnRefreshStats: 'Refresh',
+	noticeOrphansCleaned:
+		'Cleanup complete: removed {dirs} orphan history folder(s).',
+	noticeNoOrphansFound: 'No orphan histories found to clean up.',
+
+	// File Explorer Context Menu
+	menuShowHistory: 'Show version history',
+	menuSaveVersion: 'Save version…',
+	menuQuickSave: 'Quick save version',
 
 	// Delete Version Modal
 	modalDeleteVersionTitle: 'Delete Version',

@@ -3,7 +3,11 @@ import { AutoBackupManager } from './backup/auto-backup';
 import { setLanguagePreference, t } from './i18n';
 import { DEFAULT_SETTINGS, MetinGitiSettingTab } from './settings';
 import { VersionStore } from './storage/version-store';
-import { MetinGitiSettings } from './types';
+import {
+	MetinGitiSettings,
+	OrphanCleanupResult,
+	StorageStats,
+} from './types';
 import { BaselineConfirmModal } from './ui/baseline-confirm-modal';
 import { BadgeSpotlightHint } from './ui/badge-spotlight-hint';
 import { DeleteHistoryModal } from './ui/delete-history-modal';
@@ -36,6 +40,12 @@ export default class MetinGitiPlugin extends Plugin {
 	private isBaselinePromptOpen = false;
 	private isLayoutReady = false;
 	private lastEnteredFilePath: string | null = null;
+	private pendingDeletedFiles: Array<{
+		path: string;
+		basename: string;
+		versionCount: number;
+	}> = [];
+	private deleteBatchTimer: number | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -122,6 +132,10 @@ export default class MetinGitiPlugin extends Plugin {
 					},
 					onVersionDeleted: () => {
 						this.autoBackup.refreshStatusText();
+						this.explorerBadges.refresh();
+						void this.refreshDiffViews();
+					},
+					onVersionUpdated: () => {
 						this.explorerBadges.refresh();
 						void this.refreshDiffViews();
 					},
@@ -225,9 +239,51 @@ export default class MetinGitiPlugin extends Plugin {
 
 		this.app.workspace.onLayoutReady(() => {
 			this.isLayoutReady = true;
+			const activeFile = this.app.workspace.getActiveFile();
+			this.autoBackup.notifyActiveFile(
+				activeFile instanceof TFile ? activeFile.path : null,
+			);
 			this.explorerBadges.start();
+			void this.versionStore.warmSummaryCache().then(() => {
+				this.explorerBadges.refresh();
+			});
 			void this.maybePromptBaselineForActiveFile();
 		});
+
+		this.registerEvent(
+			this.app.workspace.on('file-menu', (menu, file) => {
+				if (
+					!(file instanceof TFile) ||
+					file.extension.toLowerCase() !== 'md'
+				) {
+					return;
+				}
+				menu.addItem((item) =>
+					item
+						.setTitle(t('menuShowHistory'))
+						.setIcon('history')
+						.onClick(() => {
+							void this.openFileAndTimeline(file);
+						}),
+				);
+				menu.addItem((item) =>
+					item
+						.setTitle(t('menuSaveVersion'))
+						.setIcon('bookmark-plus')
+						.onClick(() => {
+							void this.openSaveVersionModalForFile(file);
+						}),
+				);
+				menu.addItem((item) =>
+					item
+						.setTitle(t('menuQuickSave'))
+						.setIcon('zap')
+						.onClick(() => {
+							void this.quickSaveFile(file);
+						}),
+				);
+			}),
+		);
 
 		this.registerEvent(
 			this.app.vault.on('modify', (file) => {
@@ -251,6 +307,11 @@ export default class MetinGitiPlugin extends Plugin {
 	}
 
 	onunload(): void {
+		if (this.deleteBatchTimer !== null) {
+			window.clearTimeout(this.deleteBatchTimer);
+			this.deleteBatchTimer = null;
+		}
+		this.pendingDeletedFiles = [];
 		this.badgeSpotlight?.destroy();
 		this.autoBackup?.destroy();
 		this.explorerBadges?.destroy();
@@ -372,6 +433,10 @@ export default class MetinGitiPlugin extends Plugin {
 	}
 
 	private async syncTimelineAndBadges(): Promise<void> {
+		const activeFile = this.app.workspace.getActiveFile();
+		this.autoBackup.notifyActiveFile(
+			activeFile instanceof TFile ? activeFile.path : null,
+		);
 		await this.refreshTimelineViews();
 		this.explorerBadges.refresh();
 		if (this.isLayoutReady) {
@@ -573,15 +638,18 @@ export default class MetinGitiPlugin extends Plugin {
 		if (!activeFile) {
 			return;
 		}
+		await this.quickSaveFile(activeFile);
+	}
 
+	private async quickSaveFile(file: TFile): Promise<void> {
 		try {
-			const result = await this.versionStore.saveVersion(activeFile, {
+			const result = await this.versionStore.saveVersion(file, {
 				kind: 'manual',
 				namingMode: this.settings.namingFormat,
 			});
 
 			if (result.saved && result.version) {
-				this.autoBackup.resetNotifyThreshold(activeFile.path);
+				this.autoBackup.resetNotifyThreshold(file.path);
 				this.autoBackup.recordBackupTime(new Date());
 				void this.refreshTimelineViews();
 				this.explorerBadges.refresh();
@@ -597,6 +665,16 @@ export default class MetinGitiPlugin extends Plugin {
 			console.error('Metin Giti quick save error:', error);
 			new Notice(t('noticeSaveError'));
 		}
+	}
+
+	async getStorageStats(): Promise<StorageStats> {
+		return this.versionStore.getStorageStats();
+	}
+
+	async cleanupOrphanHistories(): Promise<OrphanCleanupResult> {
+		const result = await this.versionStore.cleanupOrphanHistories();
+		this.explorerBadges.refresh();
+		return result;
 	}
 
 	async setPathAutoBackupTracked(
@@ -679,26 +757,12 @@ export default class MetinGitiPlugin extends Plugin {
 				file.path,
 			);
 			if (versionCount > 0) {
-				new DeleteHistoryModal(
-					this.app,
-					file.basename,
+				this.pendingDeletedFiles.push({
+					path: file.path,
+					basename: file.basename,
 					versionCount,
-					async () => {
-						await this.versionStore.deleteDocumentHistory(
-							file.path,
-						);
-						const trackedIdx = this.settings.trackedFiles.indexOf(
-							file.path,
-						);
-						if (trackedIdx >= 0) {
-							this.settings.trackedFiles.splice(trackedIdx, 1);
-							await this.saveSettings();
-						}
-						new Notice(t('noticeHistoryDeleted'));
-						await this.refreshTimelineViews();
-						this.explorerBadges.refresh();
-					},
-				).open();
+				});
+				this.scheduleDeleteBatchPrompt();
 			} else {
 				await this.versionStore.handleDelete(file.path);
 			}
@@ -706,5 +770,60 @@ export default class MetinGitiPlugin extends Plugin {
 
 		await this.refreshTimelineViews();
 		this.explorerBadges.refresh();
+	}
+
+	private scheduleDeleteBatchPrompt(): void {
+		if (this.deleteBatchTimer !== null) {
+			window.clearTimeout(this.deleteBatchTimer);
+		}
+		this.deleteBatchTimer = window.setTimeout(() => {
+			this.deleteBatchTimer = null;
+			const batch = this.pendingDeletedFiles.splice(0);
+			if (batch.length === 0) {
+				return;
+			}
+			const totalVersions = batch.reduce(
+				(sum, item) => sum + item.versionCount,
+				0,
+			);
+			const first = batch[0];
+			if (!first) {
+				return;
+			}
+
+			new DeleteHistoryModal(
+				this.app,
+				first.basename,
+				totalVersions,
+				async () => {
+					let trackedChanged = false;
+					for (const item of batch) {
+						await this.versionStore.deleteDocumentHistory(
+							item.path,
+						);
+						const trackedIdx = this.settings.trackedFiles.indexOf(
+							item.path,
+						);
+						if (trackedIdx >= 0) {
+							this.settings.trackedFiles.splice(trackedIdx, 1);
+							trackedChanged = true;
+						}
+					}
+					if (trackedChanged) {
+						await this.saveSettings();
+					}
+					new Notice(
+						batch.length > 1
+							? t('noticeBatchHistoryDeleted', {
+									count: batch.length,
+								})
+							: t('noticeHistoryDeleted'),
+					);
+					await this.refreshTimelineViews();
+					this.explorerBadges.refresh();
+				},
+				batch.length,
+			).open();
+		}, 250);
 	}
 }

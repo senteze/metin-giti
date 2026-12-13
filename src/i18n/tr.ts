@@ -49,9 +49,6 @@ export const tr = {
 	settingExplorerBadgesName: 'Dosya gezgininde sürüm rozetlerini göster',
 	settingExplorerBadgesDesc:
 		'Sol dosya gezgininde sürüm geçmişi olan notların yanında sürüm sayısı rozetini gösterir.',
-	settingExplorerBadgeVisibilityName: 'Oto-yedek kapsamındaki rozetler',
-	settingExplorerBadgeVisibilityDesc:
-		'Otomatik yedeklenen notlardaki rozetlerin ne zaman görüneceğini seçin.',
 	settingRootFileBadgesName: 'Klasör dışındaki (tek) notların rozetleri',
 	settingRootFileBadgesDesc:
 		'Kasa kökünde duran (klasör içinde olmayan) notların sürüm sayısı rozetinin ne zaman görüneceğini seçin.',
@@ -122,8 +119,51 @@ export const tr = {
 	modalDeleteHistoryTitle: 'Sürüm Geçmişi Silinsin mi?',
 	modalDeleteHistorySuffix:
 		' silindi. Bu dosyaya ait {count} adet kayıtlı sürüm geçmişi de kalıcı olarak silinsin mi?',
+	modalDeleteHistoryBatchMessage:
+		'{fileCount} adet silinen notun toplam {versionCount} kayıtlı sürümü bulunuyor. Bu notların sürüm geçmişleri de kalıcı olarak silinsin mi?',
 	btnKeepHistory: 'Geçmişi Koru',
 	btnDeleteHistory: 'Geçmişi de Sil',
+	noticeBatchHistoryDeleted: '{count} notun sürüm geçmişi silindi.',
+
+	// Edit / Promote Version Modal
+	modalEditVersionTitle: 'Sürümü Düzenle',
+	modalPromoteVersionTitle: 'Kalıcı Sürüme Dönüştür',
+	modalPromoteVersionHint:
+		'Bu otomatik yedek kalıcı bir manuel sürüme dönüştürülecek ve otomatik temizlemeden etkilenmeyecektir.',
+	btnPromoteSave: 'Kalıcı Sürüm Yap',
+	noticeVersionUpdated: 'Sürüm bilgileri güncellendi.',
+	noticeVersionPromoted: 'Otomatik yedek "{label}" olarak kalıcı sürüme dönüştürüldü.',
+	noticeVersionUpdateError: 'Sürüm güncellenirken bir hata oluştu.',
+	tooltipEditVersion: 'Sürüm adını ve açıklamasını düzenle',
+	tooltipPromoteVersion: 'Kalıcı manuel sürüme dönüştür',
+
+	// Timeline Search & Filter
+	timelineSearchPlaceholder: 'Sürüm ara…',
+	timelineFilterAll: 'Tümü',
+	timelineFilterManual: 'Manuel',
+	timelineFilterEmpty: 'Arama veya filtreyle eşleşen sürüm bulunamadı.',
+
+	// Storage & Maintenance Settings
+	settingStorageHeading: 'Depolama ve bakım',
+	settingStorageSummaryName: 'Depolama kullanımı',
+	settingStorageSummaryLoading: 'Hesaplanıyor…',
+	settingStorageSummaryDesc:
+		'{notes} not, {versions} sürüm — toplam {size}',
+	settingStorageOrphanSummary:
+		' ({orphans} silinmiş nota ait sahipsiz geçmiş var)',
+	settingStorageCleanupName: 'Sahipsiz geçmişleri temizle',
+	settingStorageCleanupDesc:
+		'Kasadan silinmiş notlara ait geride kalan sürüm geçmişi klasörlerini kalıcı olarak siler.',
+	btnCleanupOrphans: 'Temizle',
+	btnRefreshStats: 'Yenile',
+	noticeOrphansCleaned:
+		'Temizlik tamamlandı: {dirs} sahipsiz geçmiş klasörü silindi.',
+	noticeNoOrphansFound: 'Temizlenecek sahipsiz geçmiş bulunamadı.',
+
+	// File Explorer Context Menu
+	menuShowHistory: 'Sürüm geçmişini göster',
+	menuSaveVersion: 'Sürüm kaydet…',
+	menuQuickSave: 'Hızlı sürüm kaydet',
 
 	// Delete Version Modal
 	modalDeleteVersionTitle: 'Sürümü Sil',

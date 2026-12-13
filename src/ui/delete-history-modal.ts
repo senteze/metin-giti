@@ -4,6 +4,7 @@ import { t } from '../i18n';
 export class DeleteHistoryModal extends Modal {
 	private readonly fileName: string;
 	private readonly versionCount: number;
+	private readonly fileCount: number;
 	private readonly onConfirmDelete: () => Promise<void>;
 	private isDeleting = false;
 
@@ -12,11 +13,13 @@ export class DeleteHistoryModal extends Modal {
 		fileName: string,
 		versionCount: number,
 		onConfirmDelete: () => Promise<void>,
+		fileCount = 1,
 	) {
 		super(app);
 		this.fileName = fileName;
 		this.versionCount = versionCount;
 		this.onConfirmDelete = onConfirmDelete;
+		this.fileCount = fileCount;
 	}
 
 	onOpen(): void {
@@ -29,10 +32,21 @@ export class DeleteHistoryModal extends Modal {
 
 		const bodyEl = contentEl.createDiv({ cls: 'mg-confirm-body' });
 		const msgEl = bodyEl.createEl('p', { cls: 'mg-confirm-message' });
-		msgEl.createEl('strong', { text: this.fileName });
-		msgEl.createSpan({
-			text: t('modalDeleteHistorySuffix', { count: this.versionCount }),
-		});
+		if (this.fileCount > 1) {
+			msgEl.setText(
+				t('modalDeleteHistoryBatchMessage', {
+					fileCount: this.fileCount,
+					versionCount: this.versionCount,
+				}),
+			);
+		} else {
+			msgEl.createEl('strong', { text: this.fileName });
+			msgEl.createSpan({
+				text: t('modalDeleteHistorySuffix', {
+					count: this.versionCount,
+				}),
+			});
+		}
 
 		const actionsEl = contentEl.createDiv({ cls: 'mg-modal-actions' });
 

@@ -14,6 +14,7 @@ import { formatCompactTimestamp, formatDateTimeLabel } from '../utils/date';
 import { computeContentHash } from '../utils/hash';
 import { CURRENT_SIDE_ID } from './diff-view';
 import { DeleteVersionModal } from './delete-version-modal';
+import { EditVersionModal } from './edit-version-modal';
 import { RestoreConfirmModal } from './restore-confirm-modal';
 
 export const TIMELINE_VIEW_TYPE = 'metin-giti-timeline';
@@ -29,6 +30,7 @@ export interface TimelineViewCallbacks {
 	onBeforeRestore: (file: TFile, restoredHash: string) => void;
 	onVersionRestored: () => void;
 	onVersionDeleted: () => void;
+	onVersionUpdated?: () => void;
 }
 
 type TimelineSegment =
@@ -44,6 +46,8 @@ export class TimelineView extends ItemView {
 	private selectedCompareIds: string[] = [];
 	private selectedFilePath: string | null = null;
 	private currentVersions: VersionMeta[] = [];
+	private searchQuery = '';
+	private filterMode: 'all' | 'manual' = 'all';
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -78,6 +82,8 @@ export class TimelineView extends ItemView {
 		this.selectedCompareIds = [];
 		this.selectedFilePath = null;
 		this.currentVersions = [];
+		this.searchQuery = '';
+		this.filterMode = 'all';
 		this.contentEl.empty();
 	}
 
@@ -94,6 +100,8 @@ export class TimelineView extends ItemView {
 		if (!activeFile || activeFile.path !== this.selectedFilePath) {
 			this.isCompareMode = false;
 			this.selectedCompareIds = [];
+			this.searchQuery = '';
+			this.filterMode = 'all';
 			this.selectedFilePath = activeFile?.path ?? null;
 		}
 
@@ -129,19 +137,109 @@ export class TimelineView extends ItemView {
 			this.renderCompareBar(bodyEl, activeFile);
 		}
 
-		const segments = this.groupVersions(
-			activeFile.path,
-			history.versions,
-		);
-		const listEl = bodyEl.createDiv({ cls: 'mg-timeline-list' });
-
-		for (const segment of segments) {
-			if (segment.type === 'manual') {
-				this.renderManualItem(listEl, activeFile, segment.version);
-			} else {
-				this.renderAutoGroup(listEl, activeFile, segment);
+		const listContainerEl = bodyEl.createDiv({
+			cls: 'mg-timeline-list-wrap',
+		});
+		const renderFilteredList = () => {
+			listContainerEl.empty();
+			const filtered = this.getFilteredVersions(this.currentVersions);
+			if (filtered.length === 0) {
+				this.renderEmptyState(
+					listContainerEl,
+					t('timelineFilterEmpty'),
+				);
+				return;
 			}
-		}
+			const segments = this.groupVersions(activeFile.path, filtered);
+			const listEl = listContainerEl.createDiv({
+				cls: 'mg-timeline-list',
+			});
+			for (const segment of segments) {
+				if (segment.type === 'manual') {
+					this.renderManualItem(listEl, activeFile, segment.version);
+				} else {
+					this.renderAutoGroup(listEl, activeFile, segment);
+				}
+			}
+		};
+
+		this.renderFilterBar(bodyEl, listContainerEl, renderFilteredList);
+		renderFilteredList();
+	}
+
+	private renderFilterBar(
+		bodyEl: HTMLElement,
+		beforeEl: HTMLElement,
+		onFilterChange: () => void,
+	): void {
+		const barEl = bodyEl.createDiv({ cls: 'mg-timeline-filter-bar' });
+		bodyEl.insertBefore(barEl, beforeEl);
+
+		const searchWrap = barEl.createDiv({ cls: 'mg-timeline-search-wrap' });
+		const searchIcon = searchWrap.createSpan({
+			cls: 'mg-timeline-search-icon',
+		});
+		setIcon(searchIcon, 'search');
+
+		const searchInput = searchWrap.createEl('input', {
+			type: 'search',
+			cls: 'mg-timeline-search-input',
+			attr: {
+				placeholder: t('timelineSearchPlaceholder'),
+				'aria-label': t('timelineSearchPlaceholder'),
+			},
+		});
+		searchInput.value = this.searchQuery;
+		searchInput.addEventListener('input', () => {
+			this.searchQuery = searchInput.value;
+			onFilterChange();
+		});
+
+		const pillsEl = barEl.createDiv({ cls: 'mg-timeline-filter-pills' });
+		const allBtn = pillsEl.createEl('button', {
+			text: t('timelineFilterAll'),
+			cls:
+				this.filterMode === 'all'
+					? 'mg-filter-pill is-active'
+					: 'mg-filter-pill',
+			attr: { type: 'button' },
+		});
+		const manualBtn = pillsEl.createEl('button', {
+			text: t('timelineFilterManual'),
+			cls:
+				this.filterMode === 'manual'
+					? 'mg-filter-pill is-active'
+					: 'mg-filter-pill',
+			attr: { type: 'button' },
+		});
+
+		const setMode = (mode: 'all' | 'manual') => {
+			if (this.filterMode === mode) {
+				return;
+			}
+			this.filterMode = mode;
+			allBtn.toggleClass('is-active', mode === 'all');
+			manualBtn.toggleClass('is-active', mode === 'manual');
+			onFilterChange();
+		};
+
+		allBtn.addEventListener('click', () => setMode('all'));
+		manualBtn.addEventListener('click', () => setMode('manual'));
+	}
+
+	private getFilteredVersions(versions: VersionMeta[]): VersionMeta[] {
+		const q = this.searchQuery.trim().toLocaleLowerCase();
+		return versions.filter((v) => {
+			if (this.filterMode === 'manual' && v.kind !== 'manual') {
+				return false;
+			}
+			if (q.length === 0) {
+				return true;
+			}
+			const labelMatch = v.label.toLocaleLowerCase().includes(q);
+			const descMatch = v.description.toLocaleLowerCase().includes(q);
+			return labelMatch || descMatch;
+		});
 	}
 
 	private getActiveMarkdownFile(): TFile | null {
@@ -537,6 +635,34 @@ export class TimelineView extends ItemView {
 			cls: 'mg-version-actions-secondary',
 		});
 
+		if (isAuto) {
+			const promoteBtn = secondaryGroup.createEl('button', {
+				cls: 'clickable-icon mg-icon-action',
+				attr: {
+					type: 'button',
+					'aria-label': t('tooltipPromoteVersion'),
+				},
+			});
+			setIcon(promoteBtn, 'bookmark-plus');
+			setTooltip(promoteBtn, t('tooltipPromoteVersion'));
+			promoteBtn.addEventListener('click', () => {
+				this.promptEditVersion(file, version, true);
+			});
+		} else {
+			const editBtn = secondaryGroup.createEl('button', {
+				cls: 'clickable-icon mg-icon-action',
+				attr: {
+					type: 'button',
+					'aria-label': t('tooltipEditVersion'),
+				},
+			});
+			setIcon(editBtn, 'pencil');
+			setTooltip(editBtn, t('tooltipEditVersion'));
+			editBtn.addEventListener('click', () => {
+				this.promptEditVersion(file, version, false);
+			});
+		}
+
 		const exportBtn = secondaryGroup.createEl('button', {
 			cls: 'clickable-icon mg-icon-action',
 			attr: { type: 'button', 'aria-label': t('btnExport') },
@@ -556,6 +682,24 @@ export class TimelineView extends ItemView {
 		deleteBtn.addEventListener('click', () => {
 			this.promptDeleteVersion(file, version);
 		});
+	}
+
+	private promptEditVersion(
+		file: TFile,
+		version: VersionMeta,
+		promoteToManual: boolean,
+	): void {
+		new EditVersionModal(
+			this.app,
+			file,
+			version,
+			this.store,
+			promoteToManual,
+			() => {
+				void this.refresh();
+				this.callbacks.onVersionUpdated?.();
+			},
+		).open();
 	}
 
 	private promptDeleteVersion(file: TFile, version: VersionMeta): void {

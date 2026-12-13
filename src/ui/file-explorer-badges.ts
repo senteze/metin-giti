@@ -175,6 +175,25 @@ export class FileExplorerBadges {
 		if (!(target instanceof HTMLElement)) {
 			return;
 		}
+
+		const badgeEl = target.closest<HTMLElement>(`.${BADGE_CLASS}`);
+		if (badgeEl) {
+			evt.stopPropagation();
+			evt.preventDefault();
+			const titleEl = badgeEl.closest<HTMLElement>(
+				'.nav-file-title[data-path]',
+			);
+			const targetPath = titleEl?.getAttribute('data-path');
+			if (targetPath) {
+				const abstractFile =
+					this.app.vault.getAbstractFileByPath(targetPath);
+				if (abstractFile instanceof TFile) {
+					this.onBadgeClick(abstractFile);
+				}
+			}
+			return;
+		}
+
 		const folderTitle = target.closest<HTMLElement>('.nav-folder-title');
 		const clickedFolder = folderTitle?.closest<HTMLElement>('.nav-folder');
 
@@ -377,19 +396,6 @@ export class FileExplorerBadges {
 		badgeEl.toggleClass(FOLDER_FOCUS_BADGE_CLASS, isFolderFocus);
 		badgeEl.setAttribute('title', tooltip);
 		badgeEl.setAttribute('aria-label', tooltip);
-		badgeEl.addEventListener('click', (evt) => {
-			evt.stopPropagation();
-			evt.preventDefault();
-			const targetPath = titleEl.getAttribute('data-path');
-			if (!targetPath) {
-				return;
-			}
-			const abstractFile =
-				this.app.vault.getAbstractFileByPath(targetPath);
-			if (abstractFile instanceof TFile) {
-				this.onBadgeClick(abstractFile);
-			}
-		});
 	}
 
 	private renderBadgeContent(

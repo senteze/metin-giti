@@ -233,6 +233,26 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 					key: 'showAutoOnlyBadges',
 				},
 			},
+			{
+				name: t('settingStorageHeading'),
+				render: (setting) => {
+					setting.setHeading();
+				},
+			},
+			{
+				name: t('settingStorageSummaryName'),
+				desc: t('settingStorageSummaryLoading'),
+				render: (setting) => {
+					this.configureStorageSummarySetting(setting);
+				},
+			},
+			{
+				name: t('settingStorageCleanupName'),
+				desc: t('settingStorageCleanupDesc'),
+				render: (setting) => {
+					this.configureStorageCleanupSetting(setting);
+				},
+			},
 		];
 	}
 
@@ -589,6 +609,98 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 						}),
 				);
 		}
+
+		new Setting(containerEl)
+			.setName(t('settingStorageHeading'))
+			.setHeading();
+
+		const summarySetting = new Setting(containerEl)
+			.setName(t('settingStorageSummaryName'))
+			.setDesc(t('settingStorageSummaryLoading'));
+		this.configureStorageSummarySetting(summarySetting);
+
+		const cleanupSetting = new Setting(containerEl)
+			.setName(t('settingStorageCleanupName'))
+			.setDesc(t('settingStorageCleanupDesc'));
+		this.configureStorageCleanupSetting(cleanupSetting);
+	}
+
+	private configureStorageSummarySetting(setting: Setting): void {
+		const loadStats = async () => {
+			setting.setDesc(t('settingStorageSummaryLoading'));
+			try {
+				const stats = await this.plugin.getStorageStats();
+				const base = t('settingStorageSummaryDesc', {
+					notes: stats.trackedNotes,
+					versions: stats.totalVersions,
+					size: this.formatBytes(stats.totalBytes),
+				});
+				const orphanSuffix =
+					stats.orphanHistoryCount > 0
+						? t('settingStorageOrphanSummary', {
+								orphans: stats.orphanHistoryCount,
+							})
+						: '';
+				setting.setDesc(`${base}${orphanSuffix}`);
+			} catch {
+				setting.setDesc(t('noticeTestStorageError'));
+			}
+		};
+
+		setting.addButton((btn) =>
+			btn.setButtonText(t('btnRefreshStats')).onClick(() => {
+				void loadStats();
+			}),
+		);
+		void loadStats();
+	}
+
+	private configureStorageCleanupSetting(setting: Setting): void {
+		setting.addButton((btn) => {
+			btn.setButtonText(t('btnCleanupOrphans'));
+			if (typeof btn.setDestructive === 'function') {
+				btn.setDestructive();
+			} else {
+				btn.buttonEl.addClass('mod-warning');
+			}
+			btn.onClick(() => {
+				btn.setDisabled(true);
+				void (async () => {
+					try {
+						const result =
+							await this.plugin.cleanupOrphanHistories();
+						if (
+							result.removedDirs === 0 &&
+							result.removedIndexEntries === 0
+						) {
+							new Notice(t('noticeNoOrphansFound'));
+						} else {
+							new Notice(
+								t('noticeOrphansCleaned', {
+									dirs: Math.max(
+										result.removedDirs,
+										result.removedIndexEntries,
+									),
+								}),
+							);
+						}
+						this.refreshUI();
+					} finally {
+						btn.setDisabled(false);
+					}
+				})();
+			});
+		});
+	}
+
+	private formatBytes(bytes: number): string {
+		if (bytes < 1024) {
+			return `${bytes} B`;
+		}
+		if (bytes < 1024 * 1024) {
+			return `${(bytes / 1024).toFixed(1)} KB`;
+		}
+		return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 	}
 
 	private renderTrackedPathsSection(containerEl: HTMLElement): void {

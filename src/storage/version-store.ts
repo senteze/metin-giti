@@ -4,8 +4,11 @@ import {
 	DocHistoryMeta,
 	FileNamingMode,
 	IndexMap,
+	OrphanCleanupResult,
 	SaveVersionOptions,
 	SaveVersionResult,
+	StorageStats,
+	UpdateVersionMetadataOptions,
 	VersionCountSummary,
 	VersionMeta,
 } from '../types';
@@ -24,10 +27,12 @@ const ROOT_DIR = '.metin-giti';
 const INDEX_FILE = `${ROOT_DIR}/index.json`;
 const HISTORY_DIR = `${ROOT_DIR}/history`;
 const MAX_AUTO_VERSIONS = 30;
+const CACHE_WARMUP_CONCURRENCY = 16;
 
 export class VersionStore {
 	private readonly app: App;
 	private queue: Promise<void> = Promise.resolve();
+	private indexCache: IndexMap | null = null;
 	private summaryCache: Map<string, VersionCountSummary> = new Map();
 	private trackedCache: Set<string> = new Set();
 	private manualKeepSeparateCount = 5;
@@ -43,9 +48,20 @@ export class VersionStore {
 	}
 
 	/**
-	 * Ensures the base .metin-giti directory structure exists and warms up the summary cache.
+	 * Ensures the base .metin-giti directory structure exists and loads index.json into memory.
 	 */
 	async initialize(): Promise<void> {
+		await this.enqueue(async () => {
+			await this.ensureBaseStructure();
+			await this.readIndex();
+		});
+	}
+
+	/**
+	 * Warms up the per-file summary and tracked caches with bounded concurrency.
+	 * Safe to defer to workspace.onLayoutReady() so plugin startup stays fast.
+	 */
+	async warmSummaryCache(): Promise<void> {
 		await this.enqueue(async () => {
 			await this.ensureBaseStructure();
 			await this.loadSummaryCache();
@@ -424,10 +440,12 @@ export class VersionStore {
 						);
 					}
 				}
-			} else {
-				snapshotPathsToDelete.push(
-					...this.pruneAutoVersions(docId, meta),
-				);
+			}
+
+			const pruned = await this.pruneAutoVersions(docId, meta);
+			snapshotPathsToDelete.push(...pruned.snapshotPaths);
+			if (pruned.rollback) {
+				archiveRollbacks.push(pruned.rollback);
 			}
 
 			try {
@@ -467,36 +485,55 @@ export class VersionStore {
 	}
 
 	/**
-	 * Updates index.json and doc metadata when a tracked file is renamed or moved.
+	 * Updates index.json and doc metadata when a tracked file or folder is renamed or moved.
 	 */
 	async handleRename(oldPath: string, newPath: string): Promise<void> {
 		await this.enqueue(async () => {
 			await this.ensureBaseStructure();
 			const index = await this.readIndex();
-			const docId = index[oldPath];
-			if (!docId) {
+			const prefix = `${oldPath}/`;
+			const remaps: Array<{ from: string; to: string; docId: string }> =
+				[];
+
+			for (const [entryPath, docId] of Object.entries(index)) {
+				if (entryPath === oldPath) {
+					remaps.push({ from: entryPath, to: newPath, docId });
+				} else if (entryPath.startsWith(prefix)) {
+					remaps.push({
+						from: entryPath,
+						to: `${newPath}/${entryPath.slice(prefix.length)}`,
+						docId,
+					});
+				}
+			}
+
+			if (remaps.length === 0) {
 				return;
 			}
 
-			delete index[oldPath];
-			index[newPath] = docId;
+			for (const { from, to, docId } of remaps) {
+				delete index[from];
+				index[to] = docId;
+
+				const cached = this.summaryCache.get(from);
+				if (cached) {
+					this.summaryCache.delete(from);
+					this.summaryCache.set(to, cached);
+				}
+				if (this.trackedCache.has(from)) {
+					this.trackedCache.delete(from);
+					this.trackedCache.add(to);
+				}
+			}
 			await this.writeIndex(index);
 
-			const cached = this.summaryCache.get(oldPath);
-			if (cached) {
-				this.summaryCache.delete(oldPath);
-				this.summaryCache.set(newPath, cached);
-			}
-			if (this.trackedCache.has(oldPath)) {
-				this.trackedCache.delete(oldPath);
-				this.trackedCache.add(newPath);
-			}
-
-			const metaPath = this.getMetaPath(docId);
-			if (await this.app.vault.adapter.exists(metaPath)) {
-				const meta = await this.readDocMeta(docId, newPath);
-				meta.filePath = newPath;
-				await this.writeDocMeta(docId, meta);
+			for (const { to, docId } of remaps) {
+				const metaPath = this.getMetaPath(docId);
+				if (await this.app.vault.adapter.exists(metaPath)) {
+					const meta = await this.readDocMeta(docId, to);
+					meta.filePath = to;
+					await this.writeDocMeta(docId, meta);
+				}
 			}
 		});
 	}
@@ -621,21 +658,240 @@ export class VersionStore {
 			} else {
 				await this.writeDocMeta(docId, meta);
 
-				const hashStillUsed = removed
-					? meta.versions.some(
-							(v) => !v.archive && v.hash === removed.hash,
-						)
-					: false;
-				if (!hashStillUsed) {
-					const snapshotPath = this.getSnapshotPath(docId, versionId);
-					if (await this.app.vault.adapter.exists(snapshotPath)) {
-						await this.app.vault.adapter.remove(snapshotPath);
-					}
+				const snapshotPath = this.getSnapshotPath(docId, versionId);
+				if (await this.app.vault.adapter.exists(snapshotPath)) {
+					await this.app.vault.adapter.remove(snapshotPath);
 				}
 			}
 
 			this.updateSummaryCache(filePath, meta);
 			return true;
+		});
+	}
+
+	/**
+	 * Updates a version's label and/or description, and optionally promotes an
+	 * auto-backup into a permanent manual version (extracting it from auto-archive.md
+	 * if it was archived).
+	 */
+	async updateVersionMetadata(
+		filePath: string,
+		versionId: string,
+		options: UpdateVersionMetadataOptions,
+	): Promise<VersionMeta | null> {
+		return this.enqueue(async () => {
+			await this.ensureBaseStructure();
+			const index = await this.readIndex();
+			const docId = index[filePath];
+			if (!docId) {
+				return null;
+			}
+
+			const metaPath = this.getMetaPath(docId);
+			if (!(await this.app.vault.adapter.exists(metaPath))) {
+				return null;
+			}
+
+			const meta = await this.readDocMeta(docId, filePath);
+			const version = meta.versions.find((v) => v.id === versionId);
+			if (!version) {
+				return null;
+			}
+
+			const trimmedLabel = options.label?.trim();
+			if (trimmedLabel && trimmedLabel.length > 0) {
+				version.label = trimmedLabel;
+			}
+			if (options.description !== undefined) {
+				version.description = options.description.trim();
+			}
+
+			let archiveRollback: (() => Promise<void>) | null = null;
+			let createdStandalonePath: string | null = null;
+
+			if (options.promoteToManual && version.kind === 'auto') {
+				if (version.archive) {
+					const archiveFile = version.archive.file;
+					const archivePath = this.getArchivePath(docId, archiveFile);
+					if (!(await this.app.vault.adapter.exists(archivePath))) {
+						return null;
+					}
+					const originalArchiveText =
+						await this.app.vault.adapter.read(archivePath);
+					const content = extractArchivedContent(
+						originalArchiveText,
+						versionId,
+						version.archive,
+					);
+					if (content === null) {
+						return null;
+					}
+
+					const snapshotPath = this.getSnapshotPath(docId, versionId);
+					await this.app.vault.adapter.write(snapshotPath, content);
+					createdStandalonePath = snapshotPath;
+
+					const { updatedText, removedStart, removedLength } =
+						removeArchivedBlock(
+							originalArchiveText,
+							versionId,
+							version.archive,
+						);
+
+					if (updatedText.trim().length === 0) {
+						await this.app.vault.adapter.remove(archivePath);
+					} else if (removedLength > 0) {
+						await this.app.vault.adapter.write(
+							archivePath,
+							updatedText,
+						);
+						const removedEnd = removedStart + removedLength;
+						for (const v of meta.versions) {
+							if (
+								v.id !== versionId &&
+								v.archive?.file === archiveFile &&
+								v.archive.offset >= removedEnd
+							) {
+								v.archive.offset -= removedLength;
+							}
+						}
+					}
+
+					archiveRollback = () =>
+						this.rollbackArchiveFile(
+							archivePath,
+							true,
+							originalArchiveText,
+						);
+					delete version.archive;
+				}
+				version.kind = 'manual';
+			}
+
+			try {
+				await this.writeDocMeta(docId, meta);
+			} catch (error) {
+				if (archiveRollback) {
+					await archiveRollback();
+				}
+				if (
+					createdStandalonePath &&
+					(await this.app.vault.adapter.exists(createdStandalonePath))
+				) {
+					await this.app.vault.adapter.remove(createdStandalonePath);
+				}
+				throw error;
+			}
+
+			this.updateSummaryCache(filePath, meta);
+			return { ...version };
+		});
+	}
+
+	/**
+	 * Computes storage usage, tracked note count, total version count, and orphan histories.
+	 */
+	async getStorageStats(): Promise<StorageStats> {
+		return this.enqueue(async () => {
+			await this.ensureBaseStructure();
+			const index = await this.readIndex();
+			const validDocIds = new Set<string>();
+			let trackedNotes = 0;
+			let totalVersions = 0;
+			let orphanHistoryCount = 0;
+
+			for (const [filePath, docId] of Object.entries(index)) {
+				const existsInVault =
+					this.app.vault.getAbstractFileByPath(filePath) !== null;
+				if (!existsInVault) {
+					orphanHistoryCount += 1;
+					continue;
+				}
+				validDocIds.add(docId);
+				trackedNotes += 1;
+				const metaPath = this.getMetaPath(docId);
+				if (await this.app.vault.adapter.exists(metaPath)) {
+					const meta = await this.readDocMeta(docId, filePath);
+					totalVersions += meta.versions.length;
+				}
+			}
+
+			const historyDirPath = normalizePath(HISTORY_DIR);
+			if (await this.app.vault.adapter.exists(historyDirPath)) {
+				const listing =
+					await this.app.vault.adapter.list(historyDirPath);
+				const indexedDocIds = new Set(Object.values(index));
+				for (const folderPath of listing.folders) {
+					const docId = folderPath.split('/').pop();
+					if (docId && !indexedDocIds.has(docId)) {
+						orphanHistoryCount += 1;
+					}
+				}
+			}
+
+			const totalBytes = await this.computeDirectorySize(
+				normalizePath(ROOT_DIR),
+			);
+
+			return {
+				totalBytes,
+				trackedNotes,
+				totalVersions,
+				orphanHistoryCount,
+			};
+		});
+	}
+
+	/**
+	 * Removes history directories and index entries for notes that no longer exist in the vault.
+	 */
+	async cleanupOrphanHistories(): Promise<OrphanCleanupResult> {
+		return this.enqueue(async () => {
+			await this.ensureBaseStructure();
+			const index = await this.readIndex();
+			let removedIndexEntries = 0;
+			let removedDirs = 0;
+			let indexChanged = false;
+
+			const activeDocIds = new Set<string>();
+			for (const [filePath, docId] of Object.entries(index)) {
+				const existsInVault =
+					this.app.vault.getAbstractFileByPath(filePath) !== null;
+				if (!existsInVault) {
+					delete index[filePath];
+					this.summaryCache.delete(filePath);
+					this.trackedCache.delete(filePath);
+					removedIndexEntries += 1;
+					indexChanged = true;
+
+					const docDir = this.getDocDir(docId);
+					if (await this.app.vault.adapter.exists(docDir)) {
+						await this.app.vault.adapter.rmdir(docDir, true);
+						removedDirs += 1;
+					}
+				} else {
+					activeDocIds.add(docId);
+				}
+			}
+
+			if (indexChanged) {
+				await this.writeIndex(index);
+			}
+
+			const historyDirPath = normalizePath(HISTORY_DIR);
+			if (await this.app.vault.adapter.exists(historyDirPath)) {
+				const listing =
+					await this.app.vault.adapter.list(historyDirPath);
+				for (const folderPath of listing.folders) {
+					const docId = folderPath.split('/').pop();
+					if (docId && !activeDocIds.has(docId)) {
+						await this.app.vault.adapter.rmdir(folderPath, true);
+						removedDirs += 1;
+					}
+				}
+			}
+
+			return { removedDirs, removedIndexEntries };
 		});
 	}
 
@@ -686,16 +942,23 @@ export class VersionStore {
 		this.summaryCache.clear();
 		this.trackedCache.clear();
 		const index = await this.readIndex();
-		for (const [filePath, docId] of Object.entries(index)) {
-			const metaPath = this.getMetaPath(docId);
-			if (!(await this.app.vault.adapter.exists(metaPath))) {
-				continue;
-			}
-			const meta = await this.readDocMeta(docId, filePath);
-			this.updateSummaryCache(filePath, meta);
-			if (meta.autoBackupTracked) {
-				this.trackedCache.add(filePath);
-			}
+		const entries = Object.entries(index);
+
+		for (let i = 0; i < entries.length; i += CACHE_WARMUP_CONCURRENCY) {
+			const chunk = entries.slice(i, i + CACHE_WARMUP_CONCURRENCY);
+			await Promise.all(
+				chunk.map(async ([filePath, docId]) => {
+					const metaPath = this.getMetaPath(docId);
+					if (!(await this.app.vault.adapter.exists(metaPath))) {
+						return;
+					}
+					const meta = await this.readDocMeta(docId, filePath);
+					this.updateSummaryCache(filePath, meta);
+					if (meta.autoBackupTracked) {
+						this.trackedCache.add(filePath);
+					}
+				}),
+			);
 		}
 	}
 
@@ -784,19 +1047,25 @@ export class VersionStore {
 	}
 
 	private async readIndex(): Promise<IndexMap> {
+		if (this.indexCache !== null) {
+			return { ...this.indexCache };
+		}
 		const indexPath = normalizePath(INDEX_FILE);
 		if (!(await this.app.vault.adapter.exists(indexPath))) {
+			this.indexCache = {};
 			return {};
 		}
 		try {
 			const raw = await this.app.vault.adapter.read(indexPath);
 			const parsed: unknown = JSON.parse(raw);
 			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-				return parsed as IndexMap;
+				this.indexCache = parsed as IndexMap;
+				return { ...this.indexCache };
 			}
 		} catch {
 			// Fallback to empty index if file is corrupted
 		}
+		this.indexCache = {};
 		return {};
 	}
 
@@ -806,6 +1075,7 @@ export class VersionStore {
 			indexPath,
 			JSON.stringify(index, null, 2),
 		);
+		this.indexCache = { ...index };
 	}
 
 	private async readDocMeta(
@@ -872,13 +1142,20 @@ export class VersionStore {
 		);
 	}
 
-	private pruneAutoVersions(docId: string, meta: DocHistoryMeta): string[] {
+	private async pruneAutoVersions(
+		docId: string,
+		meta: DocHistoryMeta,
+	): Promise<{
+		snapshotPaths: string[];
+		rollback: (() => Promise<void>) | null;
+	}> {
 		let autoCount = 0;
 		const kept: VersionMeta[] = [];
-		const removed: VersionMeta[] = [];
+		const removedStandalone: VersionMeta[] = [];
+		const removedArchived: VersionMeta[] = [];
 
 		for (const version of meta.versions) {
-			if (version.kind === 'manual' || version.archive) {
+			if (version.kind === 'manual') {
 				kept.push(version);
 				continue;
 			}
@@ -886,17 +1163,97 @@ export class VersionStore {
 			autoCount += 1;
 			if (autoCount <= MAX_AUTO_VERSIONS) {
 				kept.push(version);
+			} else if (version.archive) {
+				removedArchived.push(version);
 			} else {
-				removed.push(version);
+				removedStandalone.push(version);
 			}
 		}
 
-		if (removed.length === 0) {
-			return [];
+		if (removedStandalone.length === 0 && removedArchived.length === 0) {
+			return { snapshotPaths: [], rollback: null };
 		}
 
 		meta.versions = kept;
-		return removed.map((oldAuto) => this.getSnapshotPath(docId, oldAuto.id));
+
+		let rollback: (() => Promise<void>) | null = null;
+		if (removedArchived.length > 0) {
+			const archivePath = this.getArchivePath(docId, 'auto-archive.md');
+			if (await this.app.vault.adapter.exists(archivePath)) {
+				const originalText =
+					await this.app.vault.adapter.read(archivePath);
+				let currentText = originalText;
+				let anyRemoved = false;
+
+				for (const oldAuto of removedArchived) {
+					const { updatedText, removedStart, removedLength } =
+						removeArchivedBlock(
+							currentText,
+							oldAuto.id,
+							oldAuto.archive,
+						);
+					if (removedLength > 0) {
+						currentText = updatedText;
+						anyRemoved = true;
+						const removedEnd = removedStart + removedLength;
+						for (const v of meta.versions) {
+							if (
+								v.archive?.file === 'auto-archive.md' &&
+								v.archive.offset >= removedEnd
+							) {
+								v.archive.offset -= removedLength;
+							}
+						}
+					}
+				}
+
+				if (anyRemoved) {
+					if (currentText.trim().length === 0) {
+						await this.app.vault.adapter.remove(archivePath);
+					} else {
+						await this.app.vault.adapter.write(
+							archivePath,
+							currentText,
+						);
+					}
+					rollback = () =>
+						this.rollbackArchiveFile(
+							archivePath,
+							true,
+							originalText,
+						);
+				}
+			}
+		}
+
+		return {
+			snapshotPaths: removedStandalone.map((oldAuto) =>
+				this.getSnapshotPath(docId, oldAuto.id),
+			),
+			rollback,
+		};
+	}
+
+	private async computeDirectorySize(dirPath: string): Promise<number> {
+		if (!(await this.app.vault.adapter.exists(dirPath))) {
+			return 0;
+		}
+		let total = 0;
+		const listing = await this.app.vault.adapter.list(dirPath);
+		for (const filePath of listing.files) {
+			try {
+				const stat = await this.app.vault.adapter.stat(filePath);
+				if (stat) {
+					total += stat.size;
+				}
+			} catch {
+				// Ignore unreadable entries
+			}
+		}
+		for (const folderPath of listing.folders) {
+			total += await this.computeDirectorySize(folderPath);
+		}
+		return total;
 	}
 
 	private async packVersionsIntoArchive(
