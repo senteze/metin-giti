@@ -8,6 +8,7 @@ export default defineConfig(
 		'dist',
 		'esbuild.config.mjs',
 		'vitest.config.ts',
+		'vitest.stress.config.ts',
 		'version-bump.mjs',
 		'versions.json',
 		'main.js',
