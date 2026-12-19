@@ -1,56 +1,76 @@
 [English](https://github.com/senteze/metin-giti/blob/master/README.md) | **Türkçe**
 
+<div align="center">
+
 # Metin Giti
 
-**Git kurmadan, notlarınızın geçmişini tek tıkla güvenle saklayın.** Metin Giti, Obsidian'daki her Markdown notu için sade bir sürüm geçmişi tutar: kaydedin, farkları görün, istediğiniz zaman geri dönün. `commit`, `branch`, `merge` öğrenmenize gerek yok.
+**Git kurmadan, Obsidian notlarınız için sade ve doğrusal sürüm geçmişi ve otomatik yedekleme.**
 
-## Neler Sunar?
+Tek tıkla sürüm kaydedin, değişiklikleri yan yana kelime vurgularıyla inceleyin, istediğiniz zaman tüm notu veya yalnızca tek bir bölümü geri yükleyin. Masaüstü ve mobil uyumlu.
 
-### Sürümleri istediğiniz gibi kaydedin
-- **Hızlı Sürüm Kaydet** ile tek tıkla anında kayıt alın (sol şerit, komut paleti veya dosya gezgini sağ tık menüsü).
-- **Sürüm Kaydet** ile isim ve kısa bir açıklama ekleyin (`Enter` / `Ctrl+Enter` ile anında kaydedin).
-- Adlandırma biçimini seçin: `v1, v2, v3...` ya da tarih ve saat. Kayıt penceresinde en son seçtiğiniz biçim sonraki notlar için otomatik olarak hatırlanır ve aynı dakika içinde alınan kayıtlarda etiketler çakışmaz.
+[![Son Sürüm](https://img.shields.io/github/v/release/senteze/metin-giti?style=flat-square&label=s%C3%BCr%C3%BCm)](https://github.com/senteze/metin-giti/releases/latest)
+[![Obsidian İndirmeleri](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%237c3aed&label=indirme&query=%24%5B%22metin-giti%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&style=flat-square)](https://obsidian.md/plugins?id=metin-giti)
+[![Mobil Uyumlu](https://img.shields.io/badge/mobil-iOS%20%26%20Android-2ea043?style=flat-square)](#)
+[![Lisans](https://img.shields.io/github/license/senteze/metin-giti?style=flat-square)](LICENSE)
 
-### Her not için bir zaman çizelgesi
-- Dar yan panellere de rahatça sığan zaman çizelgesi, tüm sürümleri en yeni en üstte olacak şekilde listeler; dahili **arama** ve **Tümü / Manuel** filtreleriyle aradığınız sürümü hızla bulabilirsiniz.
+</div>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/senteze/metin-giti/master/assets/timeline.png" alt="Metin Giti — Sürüm Zaman Çizelgesi ve Dosya Gezgini Rozetleri" width="100%" />
+  <br />
+  <em>Arama, sadece manuel filtresi, açılır-kapanır otomatik yedekler ve özelleştirilebilir dosya gezgini rozetleriyle zaman çizelgesi.</em>
+</p>
+
+---
+
+## Yan Yana Karşılaştırma ve Bölüm Bazlı Geri Alma
+
+İki kayıtlı sürümü — ya da eski bir sürümü güncel notunuzla — **başlık başlık**, Yan Yana veya Tek Sütun görünümünde karşılaştırın. Kelime düzeyindeki vurgular değişen yerleri anında gösterir; **Parçayı Kopyala** veya **Güncel Dosyaya Al** ile notun geri kalanına dokunmadan yalnızca tek bir bölümü geri alabilirsiniz.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/senteze/metin-giti/master/assets/diff.png" alt="Metin Giti — Yan Yana Bölüm Karşılaştırma" width="100%" />
+  <br />
+  <em>Başlık bazlı yan yana fark görünümü, kelime vurguları ve tek tıkla bölüm geri yükleme.</em>
+</p>
+
+---
+
+## Öne Çıkan Özellikler
+
+### Sürümleri İstediğiniz Gibi Kaydedin
+- **Hızlı Sürüm Kaydet** ile sol şeritten, komut paletinden veya dosya gezgininde **nota sağ tıklayarak** anında kayıt alın.
+- **Sürüm Kaydet** ile özel isim ve açıklama ekleyin (`Enter` / `Ctrl+Enter` klavye kısayollarıyla hızlı onay).
+- Sıra numarası (`v1, v2, v3…`) veya tarih/saat (`GG.AA.YYYY SS:DD`) biçimini seçin; son seçiminiz sonraki kayıtlar için otomatik hatırlanır.
 - Kayıtlı manuel sürümlerin adını ve açıklamasını sonradan **Düzenle**yin ya da önemli bir otomatik yedeği tek tıkla **kalıcı manuel sürüme dönüştürün**.
-- Tek tıkla **Eski Haline Dön**. Notunuzda kaydedilmemiş değişiklik varsa önce bir güvenlik kopyası alınır.
-- İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**ın ya da tekil sürümleri güvenle **Sil**in.
 
-### Tam olarak neyin değiştiğini görün
-- İki sürümü (veya eski bir sürümü güncel notla) başlık başlık, yan yana ya da tek sütunda karşılaştırın.
-- Kelime düzeyindeki vurgular değişiklikleri kolayca gösterir.
-- Geçmişten sadece bir paragrafa mı ihtiyacınız var? **Parçayı Kopyala** veya **Güncel Dosyaya Al** yeterli.
+### Akıllı Zaman Çizelgesi
+- Dar yan panellere tam uyumlu kompakt tasarım, toplam sürüm sayısı etiketi, dahili **arama** kutusu ve **Tümü / Manuel** filtresi.
+- Tek tıkla **Eski Haline Dön**: Notunuzda kaydedilmemiş değişiklik varsa önce sessizce bir güvenlik kopyası alınır.
+- İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**ın veya tekil sürümleri güvenle **Sil**in.
 
-### Sizi rahatsız etmeyen otomatik kayıt
-- **Varsayılan olarak kapalıdır**; siz istemedikçe kasanıza dokunmaz.
-- Açıkken, henüz geçmişi olmayan bir nota girdiğinizde Metin Giti sürüm takibini başlatmak isteyip istemediğinizi sorar.
-- Oto-kayıtlar birikince (varsayılan 10, ayarlardan değiştirilebilir) manuel kayıt almanız için nazikçe hatırlatır.
-- **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunu seçin. Notları veya klasörleri yeniden adlandırsanız ya da taşısanız da takip listesi ve bekleyen oto-kayıtlar kesintisiz taşınır.
+### Sizi Rahatsız Etmeyen Otomatik Yedekleme
+- **Varsayılan olarak kapalıdır** — siz açmadıkça kasanıza dokunmaz.
+- **Tüm dosyalar** veya **Sadece takip edilen dosyalar** modunu seçin (otomatik tamamlamalı dosya ve klasör desteği).
+- Notları veya klasörleri yeniden adlandırdığınızda ya da taşıdığınızda sürüm geçmişi ve bekleyen oto-kayıtlar kesintisiz taşınır.
+- Tekil oto-kayıtlar belirlediğiniz eşiğe ulaşınca (varsayılan: 10) manuel kayıt almanız için nazikçe hatırlatır.
 
-### Derli toplu bir kasa
-- Oto-kayıtlar anında yazılır (Obsidian beklenmedik kapansa bile güvende kalır), sonraki manuel kayıtta tek bir `auto-archive.md` dosyasında paketlenir (not başına en güncel 30 oto-yedek saklanır).
-- En son manuel kayıtlarınız ayrı dosya olarak kalır (varsayılan 5, ayarlardan değiştirilebilir); daha eskileri `manual-archive.md` dosyasına taşınır.
-- Zaman çizelgesi, karşılaştırma, geri yükleme ve dışa aktarma arşivlenmiş sürümlerde de aynı şekilde çalışır.
-- **Ayarlar → Metin Giti → Depolama ve bakım** altından toplam depolama boyutunu görüntüleyin ve silinmiş notlardan kalan sahipsiz geçmişleri tek tıkla temizleyin.
-- Her şey gizli `.metin-giti/` klasöründe durur. Notlarınıza ve YAML üst verisine dokunulmaz.
+### Derli Toplu Hibrit Depolama ve Bakım
+- Oto-kayıtlar anında yazılır (beklenmedik kapanmalarda veri kaybı olmaz), sonraki manuel kayıtta `auto-archive.md` içine paketlenir (not başına en güncel **30** oto-yedek saklanır).
+- En son manuel kayıtlarınız ayrı dosya olarak kalır (varsayılan: **5**, ayarlardan değiştirilebilir); daha eskileri `manual-archive.md` dosyasına taşınır.
+- SHA-256 içerik özeti kontrolü sayesinde değişiklik yoksa gereksiz kopya oluşturulmaz.
+- Tüm veriler gizli `.metin-giti/` klasöründe tutulur — notlarınıza ve YAML üst verisine **asla dokunulmaz**.
+- **Ayarlar → Metin Giti → Depolama ve bakım** altından toplam depolama kullanımını görün ve silinmiş notlardan kalan sahipsiz geçmişleri tek tıkla temizleyin.
 
-### Dosya gezgininde özelleştirilebilir küçük rozetler
-- Her notun sağ üst köşesindeki küçük rozet manuel sürüm sayısını gösterir.
-- Küçük bir geçmiş ikonu, son kaydın otomatik olduğunu belirtir; ikon yoksa son kayıt manueldir.
-- Rozete tıklayınca notun zaman çizelgesi açılır; aynı notun rozetine tekrar tıklayınca sağ panel kapanır.
-- **Ayarlar → Metin Giti → Görünüm** altından rozet davranışını ince ayarlayın: klasör dışındaki tek notlar (varsayılan: yalnızca tıklanınca/seçiliyken) ve klasör içindeki notlar (varsayılan: seçili, üzerine gelince veya klasör odaklı) için ayrı görünürlük modları; tek kayıtlı (`1`) rozetleri gizleme, sadece oto-yedekli not ikonu ve klasör kalkan ikonu seçenekleri.
-- Dosya gezgininde herhangi bir nota sağ tıklayarak **Sürüm geçmişini göster**, **Sürüm kaydet…** veya **Hızlı sürüm kaydet** işlemlerine doğrudan ulaşabilirsiniz.
-- Geçmişi olan bir veya birden fazla notu sildiğinizde tek bir onay penceresinde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneğini siz belirlersiniz.
+### Özelleştirilebilir Dosya Gezgini Rozetleri
+- Her notun yanındaki küçük rozet manuel sürüm sayısını gösterir (son kayıt otomatikse küçük bir geçmiş ikonu eşlik eder).
+- Rozete tıklayınca zaman çizelgesi açılır; aynı rozete tekrar tıklayınca yan panel kapanır.
+- **Ayarlar → Metin Giti → Görünüm** altından kök notlar, klasör içi notlar, tek kayıtlı (`1`) rozetler, sadece oto-yedekli not ikonu ve klasör kalkanı görünürlüğünü ayrı ayrı ayarlayın.
+- Geçmişi olan bir veya birden fazla notu sildiğinizde tek bir onay penceresinde **Geçmişi Koru** veya **Geçmişi de Sil** seçeneğini belirlersiniz.
 
 ### Türkçe ve İngilizce
 Obsidian dilinize otomatik uyum sağlar; isterseniz **Ayarlar → Metin Giti** üzerinden değiştirebilirsiniz.
 
-## Ekran Görüntüleri
-
-| Zaman Çizelgesi | Yan Yana Karşılaştırma |
-| :---: | :---: |
-| ![Zaman Çizelgesi](https://raw.githubusercontent.com/senteze/metin-giti/master/assets/timeline.png) | ![Yan Yana Karşılaştırma](https://raw.githubusercontent.com/senteze/metin-giti/master/assets/diff.png) |
+---
 
 ## Kurulum
 
@@ -64,23 +84,25 @@ Obsidian dilinize otomatik uyum sağlar; isterseniz **Ayarlar → Metin Giti** �
 <summary><b>Manuel Kurulum ve Geliştirici Kurulumu</b></summary>
 
 #### Manuel Kurulum
-
-1. Son sürümden `main.js`, `manifest.json` ve `styles.css` dosyalarını indirin.
+1. [Son sürümden](https://github.com/senteze/metin-giti/releases/latest) `main.js`, `manifest.json` ve `styles.css` dosyalarını indirin.
 2. Bu dosyaları `<Kasanız>/.obsidian/plugins/metin-giti/` klasörüne kopyalayın.
-3. Obsidian'da **Ayarlar → Topluluk eklentileri** bölümünden **Metin Giti** eklentisini etkinleştirin.
+3. Obsidian'ı yeniden yükleyin ve **Ayarlar → Topluluk eklentileri** altından **Metin Giti** eklentisini etkinleştirin.
 
 #### Geliştirici Kurulumu
-
 ```bash
 npm install
 npm run build
+npm test
+npm run test:stress
 ```
 
 </details>
 
-## Geri Bildirim, Hata Bildirimi ve Özellik Önerileri
+---
 
-Bize **Türkçe veya İngilizce** olarak ulaşabilirsiniz:
+## Geri Bildirim ve Destek
+
+Hata bildirimleri ve özellik önerileri için **Türkçe veya İngilizce** yazabilirsiniz:
 
 - **Hata Bildirimi:** [Hata Bildirimi Oluştur](https://github.com/senteze/metin-giti/issues/new?template=bug_report.md)
 - **Özellik Önerisi:** [Özellik Önerisi Oluştur](https://github.com/senteze/metin-giti/issues/new?template=feature_request.md)
