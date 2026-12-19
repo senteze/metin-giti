@@ -38,6 +38,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          body: |
+            ## English
+            - **Redesigned README & full-width screenshots:** Updated English and Turkish READMEs with full-width, high-resolution showcase screenshots of the new Timeline sidebar and Side-by-Side Diff view.
+            - **Hardened archive & stress test suite:** Added 3-layer automated tests covering 80-step archive offset invariants, crash/rollback safety, concurrency, large notes (up to 500 KB), and 500-note vault scaling (`npm run test:stress`).
+
+            ## Türkçe
+            - **Yenilenen README ve tam genişlikte ekran görüntüleri:** Türkçe ve İngilizce README dosyaları, yeni Zaman Çizelgesi ve Yan Yana Karşılaştırma görünümlerinin tam genişlikte yüksek çözünürlüklü ekran görüntüleriyle güncellendi.
+            - **Güçlendirilmiş arşiv ve stres test paketi:** 80 adımlık arşiv ofset bütünlüğü, çökme/rollback güvenliği, eşzamanlılık, büyük notlar (500 KB'a kadar) ve 500 notluk kasa ölçeğini doğrulayan 3 katmanlı test altyapısı (`npm run test:stress`) eklendi.
           files: |
             main.js
             manifest.json
