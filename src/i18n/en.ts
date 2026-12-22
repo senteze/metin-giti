@@ -25,6 +25,9 @@ export const en: Record<TranslationKey, string> = {
 	settingLanguageAuto: 'Auto (Obsidian language)',
 	settingLanguageTr: 'Türkçe',
 	settingLanguageEn: 'English',
+	settingCanvasSupportName: 'Canvas file support',
+	settingCanvasSupportDesc:
+		'Enable version history, auto-backup, and file explorer badges for Obsidian Canvas (.canvas) files.',
 	settingAutoBackupName: 'Auto-backup',
 	settingAutoBackupDesc:
 		'Silently saves a backup in the background when the active note is modified.',
@@ -93,6 +96,7 @@ export const en: Record<TranslationKey, string> = {
 	// Save Version Modal
 	modalSaveTitle: 'Save Version',
 	modalNotePrefix: 'Note: ',
+	modalCanvasPrefix: 'Canvas: ',
 	modalVersionName: 'Version name',
 	modalVersionNameDescSeq:
 		'If left blank, "{label}" will be assigned automatically.',
@@ -113,6 +117,8 @@ export const en: Record<TranslationKey, string> = {
 	modalRestoreSuffix: ' ({date})?',
 	modalRestoreSafetyNote:
 		'For your safety, the current content will be silently backed up first.',
+	modalRestoreCanvasLinkedNotesInfo:
+		'This only restores the canvas layout and cards; linked note contents have their own separate version history.',
 	btnRestore: 'Restore',
 
 	// Delete History Modal
@@ -198,6 +204,7 @@ export const en: Record<TranslationKey, string> = {
 	noticeRestoredTo: 'Note restored to "{label}".',
 	noticeExported: 'Version exported: {fileName}',
 	noticeExportError: 'An error occurred while exporting the version.',
+	noticeCanvasCompareNotReady: 'Visual Canvas comparison is coming soon.',
 
 	// Diff View
 	diffTabTitle: '{basename} — Compare',
@@ -263,4 +270,30 @@ export const en: Record<TranslationKey, string> = {
 		'No manual baseline version saved for "{name}" yet. Please save a manual version first.',
 	noticeAutoBackupThresholdReached:
 		'{count} auto-backups accumulated. You can take a manual save to archive them.',
+
+	// Canvas Diff Overlay
+	canvasOverlayComparing: 'Comparing: {label}',
+	canvasOverlayStatMoved: '{count} moved',
+	canvasOverlayShowMoved: 'Show position changes',
+	canvasOverlayPrevDiff: 'Previous difference',
+	canvasOverlayNextDiff: 'Next difference',
+	canvasOverlayNavCounter: '{current} / {total}',
+	canvasOverlayClose: 'Close',
+	canvasOverlayCloseTooltip: 'Close comparison overlay (Esc)',
+	canvasOverlayBadgeAdded: '+ Added',
+	canvasOverlayBadgeChanged: 'Changed',
+	canvasOverlayBadgeChangedTooltip: 'Compare old and new text',
+	canvasOverlayBadgeMoved: 'Moved',
+	canvasOverlayBadgeRemoved: '- Removed',
+	canvasOverlayRevertText: 'Revert to old text',
+	canvasOverlayRestoreCard: 'Restore card',
+	canvasOverlayPopoverOldLabel: 'Old ({label})',
+	canvasOverlayPopoverNewLabel: 'Current ({label})',
+	canvasOverlayPopoverEmptyText: '(Empty)',
+	canvasOverlayUntitledCard: 'Untitled card',
+	canvasOverlayNoDifferences: 'No differences found on this canvas.',
+	noticeCanvasOverlayAttachError:
+		'Could not attach the inline canvas comparison overlay. Make sure the Canvas tab is open.',
+	noticeCanvasCardRestored: 'Card restored to the current Canvas.',
+	noticeCanvasCardReverted: 'Card content reverted to the compared version.',
 };

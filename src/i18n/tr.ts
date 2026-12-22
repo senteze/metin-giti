@@ -23,6 +23,9 @@ export const tr = {
 	settingLanguageAuto: 'Otomatik (Obsidian dili)',
 	settingLanguageTr: 'Türkçe',
 	settingLanguageEn: 'English',
+	settingCanvasSupportName: 'Canvas dosyası desteği',
+	settingCanvasSupportDesc:
+		'Obsidian Canvas (.canvas) dosyaları için sürüm geçmişi, otomatik yedekleme ve dosya gezgini rozetlerini etkinleştirir.',
 	settingAutoBackupName: 'Otomatik yedekleme',
 	settingAutoBackupDesc:
 		'Etkin notta değişiklik yapıldığında arka planda sessizce yedek alır.',
@@ -91,6 +94,7 @@ export const tr = {
 	// Save Version Modal
 	modalSaveTitle: 'Sürüm Kaydet',
 	modalNotePrefix: 'Not: ',
+	modalCanvasPrefix: 'Canvas: ',
 	modalVersionName: 'Sürüm adı',
 	modalVersionNameDescSeq:
 		'Boş bırakırsanız otomatik olarak "{label}" atanır.',
@@ -113,6 +117,8 @@ export const tr = {
 		' ({date}) sürümüne döndürmek istediğinizden emin misiniz?',
 	modalRestoreSafetyNote:
 		'Güvenliğiniz için mevcut içerik önce sessizce otomatik yedek olarak kaydedilecektir.',
+	modalRestoreCanvasLinkedNotesInfo:
+		'Bu işlem yalnızca canvas düzenini ve kartlarını geri yükler; bağlı notların içerikleri kendi ayrı sürüm geçmişlerinden yönetilir.',
 	btnRestore: 'Eski Haline Dön',
 
 	// Delete History Modal
@@ -198,6 +204,8 @@ export const tr = {
 	noticeRestoredTo: 'Not "{label}" sürümüne döndürüldü.',
 	noticeExported: 'Sürüm dışa aktarıldı: {fileName}',
 	noticeExportError: 'Sürüm dışa aktarılırken bir hata oluştu.',
+	noticeCanvasCompareNotReady:
+		'Canvas görsel karşılaştırma özelliği yakında eklenecektir.',
 
 	// Diff View
 	diffTabTitle: '{basename} — Karşılaştırma',
@@ -261,6 +269,32 @@ export const tr = {
 		'"{name}" için henüz elle alınmış bir başlangıç sürümü yok. Lütfen önce manuel bir sürüm kaydedin.',
 	noticeAutoBackupThresholdReached:
 		'{count} otomatik kayıt birikti. İstersen manuel kayıt alıp bunları arşivleyebilirsin.',
+
+	// Canvas Diff Overlay
+	canvasOverlayComparing: 'Karşılaştırılan: {label}',
+	canvasOverlayStatMoved: '{count} taşınan',
+	canvasOverlayShowMoved: 'Konum değişikliklerini göster',
+	canvasOverlayPrevDiff: 'Önceki farka git',
+	canvasOverlayNextDiff: 'Sonraki farka git',
+	canvasOverlayNavCounter: '{current} / {total}',
+	canvasOverlayClose: 'Kapat',
+	canvasOverlayCloseTooltip: 'Karşılaştırma katmanını kapat (Esc)',
+	canvasOverlayBadgeAdded: '+ Eklendi',
+	canvasOverlayBadgeChanged: 'Değişti',
+	canvasOverlayBadgeChangedTooltip: 'Eski ve yeni metni karşılaştır',
+	canvasOverlayBadgeMoved: 'Taşındı',
+	canvasOverlayBadgeRemoved: '- Silindi',
+	canvasOverlayRevertText: 'Eski metne döndür',
+	canvasOverlayRestoreCard: 'Geri Ekle',
+	canvasOverlayPopoverOldLabel: 'Eski ({label})',
+	canvasOverlayPopoverNewLabel: 'Güncel ({label})',
+	canvasOverlayPopoverEmptyText: '(Boş)',
+	canvasOverlayUntitledCard: 'Başlıksız kart',
+	canvasOverlayNoDifferences: 'Bu haritada fark bulunamadı.',
+	noticeCanvasOverlayAttachError:
+		'Harita içi karşılaştırma görünümü açılamadı. Lütfen Canvas sekmesinin açık olduğundan emin olun.',
+	noticeCanvasCardRestored: 'Kart güncel Canvas dosyasına geri eklendi.',
+	noticeCanvasCardReverted: 'Kart içeriği eski sürümdeki haline döndürüldü.',
 } as const;
 
 export type TranslationKey = keyof typeof tr;

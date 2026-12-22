@@ -19,10 +19,12 @@ import {
 	TrackingMode,
 } from './types';
 import { VaultPathSuggest } from './ui/path-suggest';
+import { isSupportedFile, isSupportedPath } from './utils/file-type';
 import { normalizeTrackedEntry, resolveVaultItem } from './utils/path';
 
 export const DEFAULT_SETTINGS: MetinGitiSettings = {
 	language: 'auto',
+	enableCanvasSupport: true,
 	autoBackupEnabled: false,
 	autoBackupIntervalMinutes: 2,
 	autoBackupNotifyThreshold: 10,
@@ -63,6 +65,14 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 						tr: t('settingLanguageTr'),
 						en: t('settingLanguageEn'),
 					},
+				},
+			},
+			{
+				name: t('settingCanvasSupportName'),
+				desc: t('settingCanvasSupportDesc'),
+				control: {
+					type: 'toggle',
+					key: 'enableCanvasSupport',
 				},
 			},
 			{
@@ -270,6 +280,11 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				await this.plugin.saveSettings();
 				this.refreshUI();
 				break;
+			case 'enableCanvasSupport':
+				this.plugin.settings.enableCanvasSupport = Boolean(value);
+				await this.plugin.saveSettings();
+				this.refreshUI();
+				break;
 			case 'autoBackupEnabled':
 				this.plugin.settings.autoBackupEnabled = Boolean(value);
 				await this.plugin.saveSettings();
@@ -382,6 +397,19 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 					.onChange(async (value) => {
 						this.plugin.settings.language =
 							value as LanguagePreference;
+						await this.plugin.saveSettings();
+						this.renderLegacySettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName(t('settingCanvasSupportName'))
+			.setDesc(t('settingCanvasSupportDesc'))
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.enableCanvasSupport)
+					.onChange(async (value) => {
+						this.plugin.settings.enableCanvasSupport = value;
 						await this.plugin.saveSettings();
 						this.renderLegacySettings();
 					}),
@@ -722,7 +750,10 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 			if (
 				!resolved ||
 				(resolved instanceof TFile &&
-					resolved.extension.toLowerCase() !== 'md')
+					!isSupportedFile(
+						resolved,
+						this.plugin.settings.enableCanvasSupport,
+					))
 			) {
 				new Notice(t('noticePathNotFound'));
 				return;
@@ -759,9 +790,14 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 				).onChange((value) => {
 					pendingPath = value;
 				});
-				new VaultPathSuggest(this.app, text.inputEl, (selected) => {
-					pendingPath = selected;
-				});
+				new VaultPathSuggest(
+					this.app,
+					text.inputEl,
+					(selected) => {
+						pendingPath = selected;
+					},
+					() => this.plugin.settings.enableCanvasSupport,
+				);
 			})
 			.addButton((btn) =>
 				btn
@@ -779,7 +815,10 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 			resolved !== null &&
 			!(
 				resolved instanceof TFile &&
-				resolved.extension.toLowerCase() !== 'md'
+				!isSupportedFile(
+					resolved,
+					this.plugin.settings.enableCanvasSupport,
+				)
 			)
 		);
 	}
@@ -876,7 +915,7 @@ export class MetinGitiSettingTab extends PluginSettingTab {
 	private async removeTrackedPath(entry: string): Promise<void> {
 		this.plugin.settings.trackedFiles =
 			this.plugin.settings.trackedFiles.filter((item) => item !== entry);
-		if (entry.toLowerCase().endsWith('.md')) {
+		if (isSupportedPath(entry, true)) {
 			await this.plugin.setPathAutoBackupTracked(entry, false);
 		}
 		await this.plugin.saveSettings();

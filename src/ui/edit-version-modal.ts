@@ -2,6 +2,7 @@ import { App, Modal, Notice, Setting, TFile } from 'obsidian';
 import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
 import { VersionMeta } from '../types';
+import { isCanvasFile } from '../utils/file-type';
 
 export class EditVersionModal extends Modal {
 	private readonly file: TFile;
@@ -46,7 +47,9 @@ export class EditVersionModal extends Modal {
 
 		const fileBadge = headerEl.createDiv({ cls: 'mg-modal-file' });
 		fileBadge.createSpan({
-			text: t('modalNotePrefix'),
+			text: isCanvasFile(this.file)
+				? t('modalCanvasPrefix')
+				: t('modalNotePrefix'),
 			cls: 'mg-modal-file-label',
 		});
 		fileBadge.createSpan({

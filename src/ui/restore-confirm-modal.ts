@@ -7,6 +7,7 @@ export class RestoreConfirmModal extends Modal {
 	private readonly fileName: string;
 	private readonly version: VersionMeta;
 	private readonly onConfirm: () => Promise<void>;
+	private readonly isCanvas: boolean;
 	private isRestoring = false;
 
 	constructor(
@@ -14,11 +15,13 @@ export class RestoreConfirmModal extends Modal {
 		fileName: string,
 		version: VersionMeta,
 		onConfirm: () => Promise<void>,
+		isCanvas = false,
 	) {
 		super(app);
 		this.fileName = fileName;
 		this.version = version;
 		this.onConfirm = onConfirm;
+		this.isCanvas = isCanvas;
 	}
 
 	onOpen(): void {
@@ -45,6 +48,13 @@ export class RestoreConfirmModal extends Modal {
 			text: t('modalRestoreSafetyNote'),
 			cls: 'mg-confirm-note',
 		});
+
+		if (this.isCanvas) {
+			bodyEl.createEl('p', {
+				text: t('modalRestoreCanvasLinkedNotesInfo'),
+				cls: 'mg-confirm-note mg-canvas-restore-note',
+			});
+		}
 
 		const actionsEl = contentEl.createDiv({ cls: 'mg-modal-actions' });
 

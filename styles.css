@@ -1372,7 +1372,575 @@
 	border-radius: var(--radius-s);
 }
 
+.mg-canvas-restore-note {
+	margin-top: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-3);
+	background-color: var(--background-secondary);
+	border-left: 3px solid var(--interactive-accent);
+	border-radius: var(--radius-s);
+}
+
 .is-mobile .mg-timeline-search-wrap input.mg-timeline-search-input,
 .is-mobile .mg-filter-pill {
 	height: 34px;
+}
+
+/* Canvas Harita İçi Görsel Karşılaştırma Katmanı (Inline Diff Overlay) */
+.mg-canvas-diff-active {
+	position: relative;
+}
+.mg-canvas-diff-active .canvas-controls {
+	top: 52px;
+}
+.mg-canvas-diff-bar {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	width: 100%;
+	box-sizing: border-box;
+	z-index: calc(var(--layer-popover, 30) + 20);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--size-4-1) var(--size-4-3);
+	padding: 6px var(--size-4-3);
+	background-color: var(--background-primary);
+	border-bottom: 1px solid var(--background-modifier-border);
+	box-shadow: var(--shadow-s);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	pointer-events: auto;
+}
+.mg-canvas-diff-bar-info {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	min-width: 0;
+}
+.mg-canvas-diff-bar-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--interactive-accent);
+	flex-shrink: 0;
+}
+.mg-canvas-diff-bar-icon svg {
+	width: 15px;
+	height: 15px;
+}
+.mg-canvas-diff-bar-label {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	white-space: nowrap;
+}
+.mg-canvas-diff-bar-stats {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.mg-canvas-diff-stat {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+	line-height: 1.3;
+	white-space: nowrap;
+}
+.mg-canvas-diff-stat-changed {
+	background-color: rgba(var(--color-orange-rgb), 0.16);
+	color: var(--text-warning);
+}
+.mg-canvas-diff-stat-removed {
+	background-color: rgba(var(--color-red-rgb), 0.15);
+	color: var(--text-error);
+}
+.mg-canvas-diff-stat-added {
+	background-color: rgba(var(--color-green-rgb), 0.15);
+	color: var(--text-success);
+}
+.mg-canvas-diff-stat-moved {
+	background-color: rgba(var(--interactive-accent-rgb), 0.14);
+	color: var(--text-accent);
+}
+.mg-canvas-diff-stat-empty {
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+}
+.mg-canvas-diff-bar-controls {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+.mg-canvas-diff-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px;
+	background-color: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+}
+.mg-canvas-diff-nav-btn {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+}
+.mg-canvas-diff-nav-btn:hover:not(:disabled) {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.mg-canvas-diff-nav-btn:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+.mg-canvas-diff-nav-btn svg {
+	width: 14px;
+	height: 14px;
+}
+.mg-canvas-diff-nav-count {
+	min-width: 38px;
+	text-align: center;
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	padding: 0 2px;
+}
+.mg-canvas-diff-moved-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 8px;
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	cursor: pointer;
+	user-select: none;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+.mg-canvas-diff-moved-toggle:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.mg-canvas-diff-moved-checkbox {
+	margin: 0;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+.mg-canvas-diff-moved-text {
+	white-space: nowrap;
+}
+.mg-canvas-diff-close-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	height: 28px;
+	padding: 0 10px;
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+	border-radius: var(--radius-s);
+	white-space: nowrap;
+}
+/* Kart Vurguları (Salt-Okunur DOM/CSS Katmanı — yalnızca karşılaştırma aktifken görünür) */
+.mg-canvas-diff-active .canvas-node.mg-canvas-diff-added {
+	outline: 2.5px solid var(--color-green, var(--text-success));
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px rgba(var(--color-green-rgb), 0.16);
+}
+.mg-canvas-diff-active .canvas-node.mg-canvas-diff-changed {
+	outline: 2.5px solid var(--color-orange, var(--text-warning));
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px rgba(var(--color-orange-rgb), 0.18);
+}
+.mg-canvas-diff-active .canvas-node.mg-canvas-diff-moved {
+	outline: 2px dashed var(--interactive-accent);
+	outline-offset: 3px;
+	box-shadow: 0 0 0 4px rgba(var(--interactive-accent-rgb), 0.12);
+}
+.mg-canvas-diff-active .canvas-node.mg-canvas-diff-focused,
+.mg-canvas-diff-active .mg-canvas-ghost-node.mg-canvas-diff-focused {
+	box-shadow:
+		0 0 0 4px var(--background-primary),
+		0 0 0 7px var(--interactive-accent);
+}
+/* Kart Üstü Durum Rozetleri */
+.mg-canvas-diff-badge {
+	position: absolute;
+	top: -13px;
+	right: 8px;
+	z-index: 12;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 22px;
+	padding: 0 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: var(--font-semibold);
+	line-height: 1;
+	white-space: nowrap;
+	box-shadow: var(--shadow-s);
+	border: 1px solid transparent;
+	pointer-events: auto;
+	user-select: none;
+}
+.mg-canvas-diff-badge-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+.mg-canvas-diff-badge-icon svg {
+	width: 11px;
+	height: 11px;
+}
+.mg-canvas-diff-badge-added {
+	background-color: var(--color-green, var(--text-success));
+	color: var(--text-on-accent);
+	border-color: var(--background-primary);
+}
+button.mg-canvas-diff-badge-changed {
+	background-color: var(--color-orange, var(--text-warning));
+	color: var(--text-on-accent);
+	border-color: var(--background-primary);
+	cursor: pointer;
+	transition:
+		transform 120ms ease,
+		filter 120ms ease;
+}
+button.mg-canvas-diff-badge-changed:hover {
+	transform: translateY(-1px);
+	filter: brightness(1.06);
+}
+.mg-canvas-diff-badge-moved {
+	background-color: var(--background-primary);
+	color: var(--text-accent);
+	border-color: var(--interactive-accent);
+}
+/* Değişen Kart Metin Karşılaştırma Popover'ı */
+.mg-canvas-diff-popover {
+	position: absolute;
+	left: var(--mg-popover-left, 16px);
+	top: var(--mg-popover-top, 72px);
+	z-index: calc(var(--layer-popover, 30) + 10);
+	width: 340px;
+	max-width: calc(100% - 24px);
+	max-height: calc(100% - 96px);
+	display: flex;
+	flex-direction: column;
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	box-shadow: var(--shadow-l);
+	color: var(--text-normal);
+	overflow: hidden;
+	pointer-events: auto;
+}
+.mg-canvas-diff-popover-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-3);
+	background-color: var(--background-secondary);
+	border-bottom: 1px solid var(--background-modifier-border);
+	flex-shrink: 0;
+}
+.mg-canvas-diff-popover-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	flex: 1 1 auto;
+}
+.mg-canvas-diff-popover-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-warning);
+	flex-shrink: 0;
+}
+.mg-canvas-diff-popover-icon svg {
+	width: 14px;
+	height: 14px;
+}
+.mg-canvas-diff-popover-title {
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.mg-canvas-diff-popover-close {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	color: var(--text-muted);
+}
+.mg-canvas-diff-popover-close svg {
+	width: 14px;
+	height: 14px;
+}
+.mg-canvas-diff-popover-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-3);
+	overflow-y: auto;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.mg-canvas-diff-popover-pane {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: var(--size-4-2);
+	border-radius: var(--radius-m);
+	border: 1px solid var(--background-modifier-border);
+}
+.mg-canvas-diff-popover-old {
+	background-color: rgba(var(--color-red-rgb), 0.08);
+	border-color: rgba(var(--color-red-rgb), 0.28);
+}
+.mg-canvas-diff-popover-new {
+	background-color: rgba(var(--color-green-rgb), 0.08);
+	border-color: rgba(var(--color-green-rgb), 0.28);
+}
+.mg-canvas-diff-popover-pane-label {
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+}
+.mg-canvas-diff-popover-old .mg-canvas-diff-popover-pane-label {
+	color: var(--text-error);
+}
+.mg-canvas-diff-popover-new .mg-canvas-diff-popover-pane-label {
+	color: var(--text-success);
+}
+.mg-canvas-diff-popover-text {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.45;
+	color: var(--text-normal);
+	white-space: pre-wrap;
+	word-break: break-word;
+	max-height: 150px;
+	overflow-y: auto;
+}
+.mg-canvas-diff-popover-empty {
+	font-family: var(--font-interface);
+	font-style: italic;
+	color: var(--text-muted);
+}
+.mg-canvas-diff-word-removed {
+	background-color: rgba(var(--color-red-rgb), 0.28);
+	border-radius: 2px;
+	text-decoration: line-through;
+}
+.mg-canvas-diff-word-added {
+	background-color: rgba(var(--color-green-rgb), 0.28);
+	border-radius: 2px;
+}
+.mg-canvas-diff-popover-actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-3);
+	background-color: var(--background-secondary);
+	border-top: 1px solid var(--background-modifier-border);
+	flex-shrink: 0;
+}
+.mg-canvas-diff-revert-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 var(--size-4-3);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+	white-space: nowrap;
+}
+/* Silinen Kartlar: Pan/Zoom Katmanı İçindeki Hayalet Kartlar */
+.mg-canvas-ghost-node {
+	position: absolute;
+	left: 0;
+	top: 0;
+	transform: translate(var(--mg-ghost-x, 0px), var(--mg-ghost-y, 0px));
+	width: var(--mg-ghost-w, 240px);
+	height: var(--mg-ghost-h, 120px);
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	background-color: rgba(var(--color-red-rgb), 0.09);
+	border: 2px dashed rgba(var(--color-red-rgb), 0.72);
+	border-radius: var(--radius-m);
+	box-sizing: border-box;
+	overflow: hidden;
+	color: var(--text-normal);
+	pointer-events: auto;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		box-shadow 120ms ease;
+}
+.mg-canvas-ghost-node:hover {
+	background-color: rgba(var(--color-red-rgb), 0.14);
+	border-color: var(--color-red, var(--text-error));
+}
+.mg-canvas-ghost-node-group {
+	z-index: 1;
+	background-color: rgba(var(--color-red-rgb), 0.04);
+	pointer-events: none;
+}
+.mg-canvas-ghost-node-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 6px 8px;
+	background-color: rgba(var(--color-red-rgb), 0.16);
+	border-bottom: 1px dashed rgba(var(--color-red-rgb), 0.4);
+	flex-shrink: 0;
+	pointer-events: auto;
+}
+.mg-canvas-ghost-node-title-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+}
+.mg-canvas-ghost-node-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-error);
+	flex-shrink: 0;
+}
+.mg-canvas-ghost-node-icon svg {
+	width: 13px;
+	height: 13px;
+}
+.mg-canvas-ghost-node-badge {
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	color: var(--text-error);
+	white-space: nowrap;
+}
+.mg-canvas-ghost-restore-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	height: 24px;
+	padding: 0 8px;
+	border-radius: var(--radius-s);
+	border: 1px solid rgba(var(--color-red-rgb), 0.45);
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+	cursor: pointer;
+	white-space: nowrap;
+	flex-shrink: 0;
+	pointer-events: auto;
+}
+.mg-canvas-ghost-restore-btn:hover:not(:disabled) {
+	background-color: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.mg-canvas-ghost-restore-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.mg-canvas-ghost-node-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 8px 10px;
+	overflow: hidden;
+	opacity: 0.82;
+}
+.mg-canvas-ghost-node-title {
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.mg-canvas-ghost-node-preview {
+	font-size: var(--font-ui-small);
+	line-height: 1.45;
+	color: var(--text-muted);
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow: hidden;
+}
+/* Mobil ve Dokunmatik Ekran Uyumu (Canvas Diff Overlay) */
+.is-mobile .mg-canvas-diff-bar {
+	top: var(--size-4-2);
+	padding: var(--size-4-2);
+	gap: var(--size-4-2);
+}
+.is-mobile .mg-canvas-diff-nav-btn {
+	width: 32px;
+	height: 32px;
+}
+.is-mobile .mg-canvas-diff-close-btn,
+.is-mobile .mg-canvas-diff-revert-btn,
+.is-mobile .mg-canvas-ghost-restore-btn {
+	height: 32px;
+	padding: 0 10px;
+}
+.is-mobile .mg-canvas-diff-badge {
+	height: 26px;
+	padding: 0 10px;
+	font-size: var(--font-ui-smaller);
+}
+@media (pointer: coarse) {
+	.mg-canvas-diff-nav-btn {
+		width: 32px;
+		height: 32px;
+	}
+	.mg-canvas-diff-close-btn,
+	.mg-canvas-diff-revert-btn,
+	.mg-canvas-ghost-restore-btn {
+		height: 32px;
+		padding: 0 10px;
+	}
+	.mg-canvas-diff-badge {
+		height: 26px;
+		padding: 0 10px;
+	}
+}
+
+.mg-canvas-menu-diff-btn {
+	color: var(--color-orange, var(--text-warning));
+	background-color: rgba(var(--color-orange-rgb, 233, 151, 63), 0.14);
+}
+
+.mg-canvas-menu-diff-btn:hover {
+	color: var(--text-on-accent);
+	background-color: var(--color-orange, var(--text-warning));
 }

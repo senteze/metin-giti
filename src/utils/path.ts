@@ -1,4 +1,5 @@
 import { App, TAbstractFile, normalizePath } from 'obsidian';
+import { isSupportedPath } from './file-type';
 
 /**
  * Normalizes a user-entered file or folder path for tracked-path storage.
@@ -34,7 +35,7 @@ export function resolveVaultItem(
 }
 
 /**
- * Returns true if the given Markdown file path matches any tracked file or folder entry.
+ * Returns true if the given file path matches any tracked file or folder entry.
  */
 export function matchesTrackedPath(
 	filePath: string,
@@ -46,7 +47,7 @@ export function matchesTrackedPath(
 		if (!entry) {
 			continue;
 		}
-		if (entry.toLowerCase().endsWith('.md')) {
+		if (isSupportedPath(entry, true)) {
 			if (normalizedFile === entry) {
 				return true;
 			}
@@ -62,7 +63,7 @@ export function matchesTrackedPath(
 }
 
 /**
- * Returns true if a Markdown file falls under the auto-backup scope defined by
+ * Returns true if a supported file falls under the auto-backup scope defined by
  * the plugin settings (all files, or a matching tracked file/folder entry).
  */
 export function isPathInAutoBackupScope(
@@ -70,10 +71,11 @@ export function isPathInAutoBackupScope(
 	autoBackupEnabled: boolean,
 	trackingMode: 'all' | 'tracked-only',
 	trackedEntries: Iterable<string>,
+	includeCanvas = true,
 ): boolean {
 	if (
 		!autoBackupEnabled ||
-		!filePath.toLowerCase().endsWith('.md') ||
+		!isSupportedPath(filePath, includeCanvas) ||
 		filePath.startsWith('.metin-giti/')
 	) {
 		return false;
@@ -98,7 +100,7 @@ export function isFolderTracked(
 
 	for (const rawEntry of trackedEntries) {
 		const entry = normalizeTrackedEntry(rawEntry);
-		if (!entry || entry.toLowerCase().endsWith('.md')) {
+		if (!entry || isSupportedPath(entry, true)) {
 			continue;
 		}
 		if (entry === '/') {

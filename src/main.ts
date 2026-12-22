@@ -10,6 +10,7 @@ import {
 } from './types';
 import { BaselineConfirmModal } from './ui/baseline-confirm-modal';
 import { BadgeSpotlightHint } from './ui/badge-spotlight-hint';
+import { CanvasDiffController } from './ui/canvas-diff-controller';
 import { DeleteHistoryModal } from './ui/delete-history-modal';
 import {
 	CURRENT_SIDE_ID,
@@ -25,6 +26,7 @@ import {
 	hideTimeline,
 	isTimelineVisible,
 } from './ui/timeline-visibility';
+import { isCanvasFile, isSupportedFile } from './utils/file-type';
 import {
 	remapPathOnRename,
 	remapTrackedPathsOnRename,
@@ -36,6 +38,7 @@ export default class MetinGitiPlugin extends Plugin {
 	private autoBackup!: AutoBackupManager;
 	private explorerBadges!: FileExplorerBadges;
 	private badgeSpotlight!: BadgeSpotlightHint;
+	private canvasDiffController!: CanvasDiffController;
 	private baselinePromptedPaths: Set<string> = new Set();
 	private isBaselinePromptOpen = false;
 	private isLayoutReady = false;
@@ -55,6 +58,9 @@ export default class MetinGitiPlugin extends Plugin {
 		this.versionStore.setManualKeepSeparateCount(
 			this.settings.manualKeepSeparateCount,
 		);
+		this.versionStore.setCanvasSupportEnabled(
+			this.settings.enableCanvasSupport,
+		);
 		await this.versionStore.initialize();
 
 		const statusBarItemEl = this.addStatusBarItem();
@@ -71,6 +77,7 @@ export default class MetinGitiPlugin extends Plugin {
 				void this.refreshTimelineViews();
 				this.explorerBadges.refresh();
 			},
+			this.settings.enableCanvasSupport,
 		);
 
 		this.badgeSpotlight = new BadgeSpotlightHint({
@@ -89,11 +96,30 @@ export default class MetinGitiPlugin extends Plugin {
 			},
 		});
 
+		this.canvasDiffController = new CanvasDiffController(
+			this.app,
+			this.versionStore,
+			{
+				onBeforeRestore: (file, restoredHash) => {
+					this.autoBackup.suppressAfterRestore(
+						file.path,
+						restoredHash,
+					);
+				},
+				onContentUpdated: () => {
+					this.autoBackup.recordBackupTime(new Date());
+					void this.refreshTimelineViews();
+					this.explorerBadges.refresh();
+				},
+			},
+		);
+
 		this.explorerBadges = new FileExplorerBadges(
 			this.app,
 			this.versionStore,
 			{
 				enabled: this.settings.showExplorerBadges,
+				enableCanvasSupport: this.settings.enableCanvasSupport,
 				rootVisibility: this.settings.rootFileBadgeVisibility,
 				folderVisibility: this.settings.folderFileBadgeVisibility,
 				showFolderShield: this.settings.showFolderShieldBadge,
@@ -118,7 +144,7 @@ export default class MetinGitiPlugin extends Plugin {
 					onSaveModal: () => this.openSaveVersionModal(),
 					onQuickSave: () => this.quickSaveActiveFile(),
 					onCompareVersion: (file, leftId, rightId) =>
-						this.openDiffView(file, leftId, rightId),
+						this.handleCompareVersion(file, leftId, rightId),
 					onBeforeRestore: (file, restoredHash) => {
 						this.autoBackup.suppressAfterRestore(
 							file.path,
@@ -201,8 +227,10 @@ export default class MetinGitiPlugin extends Plugin {
 			checkCallback: (checking: boolean) => {
 				const activeFile = this.app.workspace.getActiveFile();
 				if (
-					!(activeFile instanceof TFile) ||
-					activeFile.extension.toLowerCase() !== 'md'
+					!isSupportedFile(
+						activeFile,
+						this.settings.enableCanvasSupport,
+					)
 				) {
 					return false;
 				}
@@ -253,8 +281,7 @@ export default class MetinGitiPlugin extends Plugin {
 		this.registerEvent(
 			this.app.workspace.on('file-menu', (menu, file) => {
 				if (
-					!(file instanceof TFile) ||
-					file.extension.toLowerCase() !== 'md'
+					!isSupportedFile(file, this.settings.enableCanvasSupport)
 				) {
 					return;
 				}
@@ -312,6 +339,7 @@ export default class MetinGitiPlugin extends Plugin {
 			this.deleteBatchTimer = null;
 		}
 		this.pendingDeletedFiles = [];
+		this.canvasDiffController?.destroy();
 		this.badgeSpotlight?.destroy();
 		this.autoBackup?.destroy();
 		this.explorerBadges?.destroy();
@@ -359,6 +387,9 @@ export default class MetinGitiPlugin extends Plugin {
 		this.settings.showAutoOnlyBadges = Boolean(
 			this.settings.showAutoOnlyBadges,
 		);
+		this.settings.enableCanvasSupport = Boolean(
+			this.settings.enableCanvasSupport,
+		);
 		this.settings.badgeSpotlightDismissed = Boolean(
 			this.settings.badgeSpotlightDismissed,
 		);
@@ -370,16 +401,21 @@ export default class MetinGitiPlugin extends Plugin {
 		this.versionStore?.setManualKeepSeparateCount(
 			this.settings.manualKeepSeparateCount,
 		);
+		this.versionStore?.setCanvasSupportEnabled(
+			this.settings.enableCanvasSupport,
+		);
 		this.autoBackup?.configure(
 			this.settings.autoBackupEnabled,
 			this.settings.autoBackupIntervalMinutes,
 			this.settings.autoBackupNotifyThreshold,
 			this.settings.trackingMode,
 			this.settings.trackedFiles,
+			this.settings.enableCanvasSupport,
 		);
 		this.autoBackup?.refreshStatusText();
 		this.explorerBadges?.configure({
 			enabled: this.settings.showExplorerBadges,
+			enableCanvasSupport: this.settings.enableCanvasSupport,
 			rootVisibility: this.settings.rootFileBadgeVisibility,
 			folderVisibility: this.settings.folderFileBadgeVisibility,
 			showFolderShield: this.settings.showFolderShieldBadge,
@@ -434,9 +470,9 @@ export default class MetinGitiPlugin extends Plugin {
 
 	private async syncTimelineAndBadges(): Promise<void> {
 		const activeFile = this.app.workspace.getActiveFile();
-		this.autoBackup.notifyActiveFile(
-			activeFile instanceof TFile ? activeFile.path : null,
-		);
+		const activePath = activeFile instanceof TFile ? activeFile.path : null;
+		this.autoBackup.notifyActiveFile(activePath);
+		this.canvasDiffController.handleActiveFileChange(activePath);
 		await this.refreshTimelineViews();
 		this.explorerBadges.refresh();
 		if (this.isLayoutReady) {
@@ -450,10 +486,7 @@ export default class MetinGitiPlugin extends Plugin {
 		}
 
 		const activeFile = this.app.workspace.getActiveFile();
-		if (
-			!(activeFile instanceof TFile) ||
-			activeFile.extension.toLowerCase() !== 'md'
-		) {
+		if (!isSupportedFile(activeFile, this.settings.enableCanvasSupport)) {
 			this.lastEnteredFilePath = null;
 			return;
 		}
@@ -549,6 +582,26 @@ export default class MetinGitiPlugin extends Plugin {
 		}
 	}
 
+	private async handleCompareVersion(
+		file: TFile,
+		leftId: string,
+		rightId: string = CURRENT_SIDE_ID,
+	): Promise<void> {
+		if (isCanvasFile(file)) {
+			await this.openCanvasDiff(file, leftId, rightId);
+			return;
+		}
+		await this.openDiffView(file, leftId, rightId);
+	}
+
+	private async openCanvasDiff(
+		file: TFile,
+		leftId: string,
+		rightId: string,
+	): Promise<void> {
+		await this.canvasDiffController.openComparison(file, leftId, rightId);
+	}
+
 	private async openDiffView(
 		file: TFile,
 		leftId: string,
@@ -577,14 +630,12 @@ export default class MetinGitiPlugin extends Plugin {
 				await leaf.view.refresh();
 			}
 		}
+		await this.canvasDiffController.refreshActive();
 	}
 
-	private getActiveMarkdownFile(): TFile | null {
+	private getActiveSupportedFile(): TFile | null {
 		const activeFile = this.app.workspace.getActiveFile();
-		if (
-			!(activeFile instanceof TFile) ||
-			activeFile.extension.toLowerCase() !== 'md'
-		) {
+		if (!isSupportedFile(activeFile, this.settings.enableCanvasSupport)) {
 			new Notice(t('noticeOpenNoteFirst'));
 			return null;
 		}
@@ -592,7 +643,7 @@ export default class MetinGitiPlugin extends Plugin {
 	}
 
 	private async openSaveVersionModal(): Promise<void> {
-		const activeFile = this.getActiveMarkdownFile();
+		const activeFile = this.getActiveSupportedFile();
 		if (!activeFile) {
 			return;
 		}
@@ -634,7 +685,7 @@ export default class MetinGitiPlugin extends Plugin {
 	}
 
 	private async quickSaveActiveFile(): Promise<void> {
-		const activeFile = this.getActiveMarkdownFile();
+		const activeFile = this.getActiveSupportedFile();
 		if (!activeFile) {
 			return;
 		}
@@ -752,7 +803,7 @@ export default class MetinGitiPlugin extends Plugin {
 	private async handleVaultDelete(file: TAbstractFile): Promise<void> {
 		this.autoBackup.cancelForFile(file.path);
 
-		if (file instanceof TFile && file.extension.toLowerCase() === 'md') {
+		if (isSupportedFile(file, true)) {
 			const versionCount = await this.versionStore.getVersionCountByPath(
 				file.path,
 			);

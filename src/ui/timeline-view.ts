@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
 import { VersionMeta } from '../types';
 import { formatCompactTimestamp, formatDateTimeLabel } from '../utils/date';
+import { isCanvasFile, isSupportedFile } from '../utils/file-type';
 import { computeContentHash } from '../utils/hash';
 import { CURRENT_SIDE_ID } from './diff-view';
 import { DeleteVersionModal } from './delete-version-modal';
@@ -88,7 +89,7 @@ export class TimelineView extends ItemView {
 	}
 
 	/**
-	 * Re-renders the timeline for the currently active Markdown file.
+	 * Re-renders the timeline for the currently active supported file.
 	 */
 	async refresh(): Promise<void> {
 		const token = ++this.renderToken;
@@ -96,7 +97,7 @@ export class TimelineView extends ItemView {
 		contentEl.empty();
 		contentEl.addClass('mg-timeline-root');
 
-		const activeFile = this.getActiveMarkdownFile();
+		const activeFile = this.getActiveSupportedFile();
 		if (!activeFile || activeFile.path !== this.selectedFilePath) {
 			this.isCompareMode = false;
 			this.selectedCompareIds = [];
@@ -242,9 +243,9 @@ export class TimelineView extends ItemView {
 		});
 	}
 
-	private getActiveMarkdownFile(): TFile | null {
+	private getActiveSupportedFile(): TFile | null {
 		const file = this.app.workspace.getActiveFile();
-		if (file instanceof TFile && file.extension.toLowerCase() === 'md') {
+		if (isSupportedFile(file, this.store.isCanvasSupportEnabled())) {
 			return file;
 		}
 		return null;
@@ -749,6 +750,7 @@ export class TimelineView extends ItemView {
 				this.callbacks.onVersionRestored();
 				new Notice(t('noticeRestoredTo', { label: version.label }));
 			},
+			isCanvasFile(file),
 		).open();
 	}
 
@@ -784,11 +786,14 @@ export class TimelineView extends ItemView {
 			file.parent && file.parent.path !== '/' ? `${file.parent.path}/` : '';
 		const safeSuffix = this.sanitizeFilenamePart(version.label);
 		const baseName = `${file.basename}_${safeSuffix}`;
+		const extension = file.extension ? `.${file.extension}` : '.md';
 
-		let candidate = normalizePath(`${folderPath}${baseName}.md`);
+		let candidate = normalizePath(`${folderPath}${baseName}${extension}`);
 		let counter = 1;
 		while (await this.app.vault.adapter.exists(candidate)) {
-			candidate = normalizePath(`${folderPath}${baseName}_${counter}.md`);
+			candidate = normalizePath(
+				`${folderPath}${baseName}_${counter}${extension}`,
+			);
 			counter += 1;
 		}
 		return candidate;

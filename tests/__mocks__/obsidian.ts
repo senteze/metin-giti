@@ -60,3 +60,7 @@ export function normalizePath(rawPath: string): string {
 	}
 	return cleaned;
 }
+
+export function setIcon(_el: HTMLElement, _iconId: string): void {
+	// No-op in unit tests.
+}

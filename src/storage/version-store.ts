@@ -13,6 +13,7 @@ import {
 	VersionMeta,
 } from '../types';
 import { formatDateTimeLabel } from '../utils/date';
+import { isSupportedFile, isSupportedPath } from '../utils/file-type';
 import { computeContentHash, generateId } from '../utils/hash';
 import { makeUniqueLabel, nextSequentialLabel } from '../utils/label';
 import {
@@ -36,6 +37,7 @@ export class VersionStore {
 	private summaryCache: Map<string, VersionCountSummary> = new Map();
 	private trackedCache: Set<string> = new Set();
 	private manualKeepSeparateCount = 5;
+	private canvasSupportEnabled = true;
 
 	constructor(app: App) {
 		this.app = app;
@@ -45,6 +47,14 @@ export class VersionStore {
 		if (Number.isFinite(count) && count >= 1) {
 			this.manualKeepSeparateCount = Math.floor(count);
 		}
+	}
+
+	setCanvasSupportEnabled(enabled: boolean): void {
+		this.canvasSupportEnabled = enabled;
+	}
+
+	isCanvasSupportEnabled(): boolean {
+		return this.canvasSupportEnabled;
 	}
 
 	/**
@@ -106,7 +116,12 @@ export class VersionStore {
 		filePath: string,
 		tracked: boolean,
 	): Promise<void> {
-		if (!filePath.toLowerCase().endsWith('.md')) {
+		if (
+			!isSupportedPath(
+				filePath,
+				tracked ? this.canvasSupportEnabled : true,
+			)
+		) {
 			return;
 		}
 
@@ -175,7 +190,7 @@ export class VersionStore {
 		file: TFile,
 		namingMode: FileNamingMode,
 	): Promise<void> {
-		if (file.extension.toLowerCase() !== 'md') {
+		if (!isSupportedFile(file, this.canvasSupportEnabled)) {
 			return;
 		}
 
@@ -318,13 +333,13 @@ export class VersionStore {
 	}
 
 	/**
-	 * Saves a snapshot of the given Markdown file if its content changed since the latest version.
+	 * Saves a snapshot of the given supported file if its content changed since the latest version.
 	 */
 	async saveVersion(
 		file: TFile,
 		options: SaveVersionOptions,
 	): Promise<SaveVersionResult> {
-		if (file.extension.toLowerCase() !== 'md') {
+		if (!isSupportedFile(file, this.canvasSupportEnabled)) {
 			return { saved: false, reason: 'unsupported' };
 		}
 

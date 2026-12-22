@@ -76,6 +76,7 @@ export interface UpdateVersionMetadataOptions {
 
 export interface MetinGitiSettings {
 	language: LanguagePreference;
+	enableCanvasSupport: boolean;
 	autoBackupEnabled: boolean;
 	autoBackupIntervalMinutes: number;
 	autoBackupNotifyThreshold: number;

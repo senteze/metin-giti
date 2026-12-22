@@ -7,6 +7,7 @@ import {
 	TrackingMode,
 	VersionCountSummary,
 } from '../types';
+import { isSupportedFile, isSupportedPath } from '../utils/file-type';
 import { isFolderTracked } from '../utils/path';
 import { isTimelineVisible } from './timeline-visibility';
 
@@ -22,6 +23,7 @@ const OBSERVER_DEBOUNCE_MS = 120;
 
 export interface FileExplorerBadgesConfig {
 	enabled: boolean;
+	enableCanvasSupport: boolean;
 	rootVisibility: RootBadgeVisibility;
 	folderVisibility: FolderBadgeVisibility;
 	showFolderShield: boolean;
@@ -39,6 +41,7 @@ export class FileExplorerBadges {
 	private readonly onAfterRender?: (containers: HTMLElement[]) => void;
 
 	private enabled: boolean;
+	private enableCanvasSupport: boolean;
 	private rootVisibility: RootBadgeVisibility;
 	private folderVisibility: FolderBadgeVisibility;
 	private showFolderShield: boolean;
@@ -62,6 +65,7 @@ export class FileExplorerBadges {
 		this.app = app;
 		this.store = store;
 		this.enabled = config.enabled;
+		this.enableCanvasSupport = config.enableCanvasSupport;
 		this.rootVisibility = config.rootVisibility;
 		this.folderVisibility = config.folderVisibility;
 		this.showFolderShield = config.showFolderShield;
@@ -81,6 +85,7 @@ export class FileExplorerBadges {
 
 	configure(config: FileExplorerBadgesConfig): void {
 		this.enabled = config.enabled;
+		this.enableCanvasSupport = config.enableCanvasSupport;
 		this.rootVisibility = config.rootVisibility;
 		this.folderVisibility = config.folderVisibility;
 		this.showFolderShield = config.showFolderShield;
@@ -277,10 +282,7 @@ export class FileExplorerBadges {
 			return null;
 		}
 		const activeFile = this.app.workspace.getActiveFile();
-		if (
-			activeFile instanceof TFile &&
-			activeFile.extension.toLowerCase() === 'md'
-		) {
+		if (isSupportedFile(activeFile, this.enableCanvasSupport)) {
 			return activeFile.path;
 		}
 		return null;
@@ -335,7 +337,7 @@ export class FileExplorerBadges {
 		const filePath = titleEl.getAttribute('data-path');
 		const existing = titleEl.querySelector<HTMLElement>(`.${BADGE_CLASS}`);
 
-		if (!filePath || !filePath.toLowerCase().endsWith('.md')) {
+		if (!filePath || !isSupportedPath(filePath, this.enableCanvasSupport)) {
 			existing?.remove();
 			return;
 		}

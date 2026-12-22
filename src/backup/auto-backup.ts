@@ -3,6 +3,11 @@ import { t } from '../i18n';
 import { VersionStore } from '../storage/version-store';
 import { TrackingMode } from '../types';
 import { formatTimeShort } from '../utils/date';
+import {
+	isCanvasPath,
+	isSupportedFile,
+	isSupportedPath,
+} from '../utils/file-type';
 import { computeContentHash } from '../utils/hash';
 import {
 	matchesTrackedPath,
@@ -25,6 +30,7 @@ export class AutoBackupManager {
 	private notifyThreshold: number;
 	private trackingMode: TrackingMode;
 	private trackedFiles: Set<string>;
+	private canvasSupportEnabled: boolean;
 	private timers: Map<string, number> = new Map();
 	private suppressedUntil: Map<string, number> = new Map();
 	private restoredHashes: Map<string, string> = new Map();
@@ -44,6 +50,7 @@ export class AutoBackupManager {
 		trackingMode: TrackingMode,
 		trackedFiles: string[],
 		onBackupSaved?: () => void,
+		canvasSupportEnabled = true,
 	) {
 		this.app = app;
 		this.store = store;
@@ -54,6 +61,7 @@ export class AutoBackupManager {
 		this.notifyThreshold = Math.max(1, notifyThreshold);
 		this.trackingMode = trackingMode;
 		this.trackedFiles = new Set(trackedFiles);
+		this.canvasSupportEnabled = canvasSupportEnabled;
 		this.statusEl.addClass('mg-status-bar');
 		this.renderInitialStatus();
 	}
@@ -67,17 +75,27 @@ export class AutoBackupManager {
 		notifyThreshold: number,
 		trackingMode: TrackingMode,
 		trackedFiles: string[],
+		canvasSupportEnabled = this.canvasSupportEnabled,
 	): void {
 		this.enabled = enabled;
 		this.intervalMs = Math.max(1, intervalMinutes) * 60 * 1000;
 		this.notifyThreshold = Math.max(1, notifyThreshold);
 		this.trackingMode = trackingMode;
 		this.trackedFiles = new Set(trackedFiles);
+		this.canvasSupportEnabled = canvasSupportEnabled;
 
 		if (!this.enabled) {
 			this.clearAllTimers();
 			this.statusEl.setText(t('statusAutoBackupOff'));
 			return;
+		}
+
+		if (!this.canvasSupportEnabled) {
+			for (const filePath of Array.from(this.timers.keys())) {
+				if (isCanvasPath(filePath)) {
+					this.clearTimerForFile(filePath);
+				}
+			}
 		}
 
 		this.renderInitialStatus();
@@ -96,7 +114,7 @@ export class AutoBackupManager {
 		}
 		if (
 			resolved instanceof TFile &&
-			resolved.extension.toLowerCase() !== 'md'
+			!isSupportedFile(resolved, this.canvasSupportEnabled)
 		) {
 			return { ok: false, reason: 'missing' };
 		}
@@ -207,13 +225,13 @@ export class AutoBackupManager {
 	}
 
 	/**
-	 * Marks a modified Markdown file as pending automatic backup using a single debounce timer.
+	 * Marks a modified supported file as pending automatic backup using a single debounce timer.
 	 */
 	markDirty(file: TAbstractFile): void {
-		if (!this.enabled || !(file instanceof TFile)) {
-			return;
-		}
-		if (file.extension.toLowerCase() !== 'md') {
+		if (
+			!this.enabled ||
+			!isSupportedFile(file, this.canvasSupportEnabled)
+		) {
 			return;
 		}
 
@@ -275,7 +293,11 @@ export class AutoBackupManager {
 	 * Returns true if auto-backup is enabled and the given path is eligible for tracking.
 	 */
 	isPathEligibleForAutoBackup(filePath: string): boolean {
-		if (!this.enabled || filePath.startsWith('.metin-giti/')) {
+		if (
+			!this.enabled ||
+			filePath.startsWith('.metin-giti/') ||
+			!isSupportedPath(filePath, this.canvasSupportEnabled)
+		) {
 			return false;
 		}
 		return this.isFileTracked(filePath);
@@ -366,7 +388,7 @@ export class AutoBackupManager {
 		}
 
 		const abstractFile = this.app.vault.getAbstractFileByPath(filePath);
-		if (!(abstractFile instanceof TFile)) {
+		if (!isSupportedFile(abstractFile, this.canvasSupportEnabled)) {
 			return;
 		}
 
