@@ -176,6 +176,14 @@ export function createMemoryVault(): MemoryVaultHarness {
 			}
 			return Promise.resolve(data);
 		},
+		modify: (file: TFile, data: string): Promise<void> => {
+			const norm = normalizePath(file.path);
+			files.set(norm, data);
+			if (!vaultFiles.has(norm)) {
+				vaultFiles.set(norm, file);
+			}
+			return Promise.resolve();
+		},
 		getAbstractFileByPath: (p: string): TFile | null => {
 			return vaultFiles.get(normalizePath(p)) ?? null;
 		},

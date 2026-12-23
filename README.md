@@ -4,9 +4,9 @@ English | [Türkçe (Tam Dokümantasyon)](https://github.com/senteze/metin-giti/
 
 # Metin Giti
 
-**Simple, linear version history and auto-backup for your Obsidian notes — no Git required.**
+**Simple, linear version history and auto-backup for your Obsidian notes and Canvas maps — no Git required.**
 
-Save snapshots with one click, inspect word-level differences side by side, and restore full notes or individual sections anytime. Desktop & mobile compatible.
+Save snapshots with one click, inspect word-level differences side by side or directly inside Obsidian Canvas, and restore full files, individual sections, or deleted Canvas cards anytime. Desktop & mobile compatible.
 
 [![Latest Release](https://img.shields.io/github/v/release/senteze/metin-giti?style=flat-square&label=version)](https://github.com/senteze/metin-giti/releases/latest)
 [![Obsidian Downloads](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%237c3aed&label=downloads&query=%24%5B%22metin-giti%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&style=flat-square)](https://obsidian.md/plugins?id=metin-giti)
@@ -29,6 +29,7 @@ Save snapshots with one click, inspect word-level differences side by side, and 
 - **Tek tıkla veya açıklamalı kayıt:** **Hızlı Sürüm Kaydet** ile anında kayıt alın ya da isim ve açıklama ekleyin (`Enter` / `Ctrl+Enter`). Dosya gezgininde sağ tık menüsünden de erişebilirsiniz.
 - **Zaman çizelgesi:** Arama, **Tümü / Manuel** filtresi, sürüm düzenleme, otomatik yedeği kalıcı sürüme dönüştürme, dışa aktarma ve tek tıkla geri yükleme.
 - **Yan yana bölüm karşılaştırma:** Değişen, eklenen ve silinen bölümleri kelime vurgularıyla görün; yalnızca tek bir bölümü güncel nota geri alın.
+- **Obsidian Canvas desteği:** `.canvas` zihin haritalarınızın sürümlerini kaydedin; eklenen, değişen, taşınan ve silinen kartları doğrudan harita üzerinde görün, değişen kartların eski/yeni metnini inceleyip tek tıkla geri alın veya silinen hayalet kartları haritaya geri ekleyin.
 - **Temiz ve güvenli depolama:** Tüm geçmiş gizli `.metin-giti/` klasöründe tutulur; notlarınıza ve YAML üst verisine dokunulmaz. **Ayarlar → Depolama ve bakım** altından boyut takibi ve sahipsiz geçmiş temizliği yapabilirsiniz.
 
 Detaylı Türkçe rehber için [README.tr.md](https://github.com/senteze/metin-giti/blob/master/README.tr.md) dosyasına göz atın.
@@ -49,6 +50,23 @@ Compare any two saved versions — or an older snapshot against your current not
 
 ---
 
+## Obsidian Canvas Version History & Inline Map Diff
+
+Track `.canvas` files with the same timeline, auto-backup, and hybrid archiving workflow as Markdown notes. When comparing versions of a Canvas, Metin Giti overlays changes **directly on the live map** — no context switch required:
+
+- **Color-coded card highlights:** Added cards in green, modified cards in orange, and optional position-change outlines in purple.
+- **Inline word-diff popover:** Select any modified card and click the diff icon in Obsidian's card toolbar to inspect word-level changes and **Revert to old text** for that card alone.
+- **Deleted ghost cards:** Removed cards appear as red dashed ghosts in their original position with a one-click **Restore card** button.
+- **Docked comparison bar:** Step through every change (`< 1 / 4 >`), toggle position changes, or exit comparison cleanly at any time.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/senteze/metin-giti/master/assets/canvas-diff.png" alt="Metin Giti — Inline Obsidian Canvas Diff Overlay" width="100%" />
+  <br />
+  <em>Inline Canvas diff overlay with docked top summary bar, green added cards, orange modified cards, and red dashed ghost cards with one-click restore.</em>
+</p>
+
+---
+
 ## Key Features
 
 ### Effortless Version Saving
@@ -60,7 +78,7 @@ Compare any two saved versions — or an older snapshot against your current not
 ### Smart Timeline Sidebar
 - Built for narrow sidebars: compact action buttons, version count pill, built-in **search**, and **All / Manual** filtering.
 - **One-click Restore** automatically takes a silent safety backup of your current note if it has unsaved changes.
-- **Export** any version as a standalone `.md` note next to the original, or **Delete** individual versions cleanly.
+- **Export** any version as a standalone `.md` or `.canvas` file next to the original, or **Delete** individual versions cleanly.
 
 ### Opt-In Auto-Backup
 - **Off by default** — Metin Giti never touches your vault until you enable it.

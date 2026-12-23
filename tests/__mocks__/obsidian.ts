@@ -64,3 +64,48 @@ export function normalizePath(rawPath: string): string {
 export function setIcon(_el: HTMLElement, _iconId: string): void {
 	// No-op in unit tests.
 }
+
+export class ItemView {
+	contentEl = null;
+	leaf: unknown;
+
+	constructor(leaf?: unknown) {
+		this.leaf = leaf;
+	}
+}
+
+export class PluginSettingTab {
+	app: unknown;
+	plugin: unknown;
+
+	constructor(app?: unknown, plugin?: unknown) {
+		this.app = app;
+		this.plugin = plugin;
+	}
+}
+
+export class AbstractInputSuggest<T> {
+	app: unknown;
+	inputEl: unknown;
+
+	constructor(app?: unknown, inputEl?: unknown) {
+		this.app = app;
+		this.inputEl = inputEl;
+	}
+
+	getSuggestions(_query: string): T[] {
+		return [];
+	}
+
+	renderSuggestion(_value: T, _el: HTMLElement): void {
+		// No-op in unit tests.
+	}
+
+	selectSuggestion(_value: T): void {
+		// No-op in unit tests.
+	}
+
+	close(): void {
+		// No-op in unit tests.
+	}
+}

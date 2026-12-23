@@ -4,9 +4,9 @@
 
 # Metin Giti
 
-**Git kurmadan, Obsidian notlarınız için sade ve doğrusal sürüm geçmişi ve otomatik yedekleme.**
+**Git kurmadan, Obsidian notlarınız ve Canvas zihin haritalarınız için sade, doğrusal sürüm geçmişi ve otomatik yedekleme.**
 
-Tek tıkla sürüm kaydedin, değişiklikleri yan yana kelime vurgularıyla inceleyin, istediğiniz zaman tüm notu veya yalnızca tek bir bölümü geri yükleyin. Masaüstü ve mobil uyumlu.
+Tek tıkla sürüm kaydedin, değişiklikleri yan yana kelime vurgularıyla veya doğrudan Obsidian Canvas haritası üzerinde inceleyin; istediğiniz zaman tüm dosyayı, tek bir bölümü ya da silinen bir Canvas kartını geri yükleyin. Masaüstü ve mobil uyumlu.
 
 [![Son Sürüm](https://img.shields.io/github/v/release/senteze/metin-giti?style=flat-square&label=s%C3%BCr%C3%BCm)](https://github.com/senteze/metin-giti/releases/latest)
 [![Obsidian İndirmeleri](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%237c3aed&label=indirme&query=%24%5B%22metin-giti%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&style=flat-square)](https://obsidian.md/plugins?id=metin-giti)
@@ -35,6 +35,23 @@ Tek tıkla sürüm kaydedin, değişiklikleri yan yana kelime vurgularıyla ince
 
 ---
 
+## Obsidian Canvas Sürüm Geçmişi ve Harita İçi Karşılaştırma
+
+`.canvas` dosyalarınızı Markdown notlarınızla aynı zaman çizelgesi, otomatik yedekleme ve hibrit arşivleme akışıyla takip edin. Bir Canvas sürümünü karşılaştırdığınızda Metin Giti farkları **doğrudan canlı harita üzerinde** gösterir — ayrı bir ekrana geçmenize gerek kalmaz:
+
+- **Renk kodlu kart vurguları:** Yeni eklenen kartlar yeşil, içeriği değişen kartlar turuncu, isteğe bağlı olarak konumu değişen kartlar mor çerçeveyle vurgulanır.
+- **Kart içi kelime farkı penceresi:** Değişen bir karta tıklayıp Obsidian'ın kart araç çubuğundaki fark ikonunu seçerek eski/yeni metni kelime vurgularıyla inceleyin ve yalnızca o kartı **Eski metne döndür** ile geri alın.
+- **Silinen hayalet kartlar:** Kaldırılan kartlar eski konumlarında kırmızı kesikli hayalet kart olarak görünür ve tek tıkla **Geri Ekle** butonuyla haritaya geri alınabilir.
+- **Üste sabitlenen karşılaştırma çubuğu:** Değişiklikler arasında sırayla gezinin (`< 1 / 4 >`), konum değişikliklerini açıp kapatın veya tek tıkla karşılaştırmadan çıkın.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/senteze/metin-giti/master/assets/canvas-diff.png" alt="Metin Giti — Obsidian Canvas Harita İçi Karşılaştırma" width="100%" />
+  <br />
+  <em>Üste sabitlenen özet çubuğu, yeşil eklenen kartlar, turuncu değişen kartlar ve tek tıkla geri eklenebilen kırmızı hayalet kartlarla harita içi Canvas karşılaştırması.</em>
+</p>
+
+---
+
 ## Öne Çıkan Özellikler
 
 ### Sürümleri İstediğiniz Gibi Kaydedin
@@ -46,7 +63,7 @@ Tek tıkla sürüm kaydedin, değişiklikleri yan yana kelime vurgularıyla ince
 ### Akıllı Zaman Çizelgesi
 - Dar yan panellere tam uyumlu kompakt tasarım, toplam sürüm sayısı etiketi, dahili **arama** kutusu ve **Tümü / Manuel** filtresi.
 - Tek tıkla **Eski Haline Dön**: Notunuzda kaydedilmemiş değişiklik varsa önce sessizce bir güvenlik kopyası alınır.
-- İstediğiniz sürümü notunuzun yanına ayrı bir `.md` dosyası olarak **Dışa Aktar**ın veya tekil sürümleri güvenle **Sil**in.
+- İstediğiniz sürümü dosyanızın yanına ayrı bir `.md` veya `.canvas` dosyası olarak **Dışa Aktar**ın veya tekil sürümleri güvenle **Sil**in.
 
 ### Sizi Rahatsız Etmeyen Otomatik Yedekleme
 - **Varsayılan olarak kapalıdır** — siz açmadıkça kasanıza dokunmaz.
