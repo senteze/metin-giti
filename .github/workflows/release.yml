@@ -40,12 +40,16 @@ jobs:
           generate_release_notes: true
           body: |
             ## English
-            - **Redesigned README & full-width screenshots:** Updated English and Turkish READMEs with full-width, high-resolution showcase screenshots of the new Timeline sidebar and Side-by-Side Diff view.
-            - **Hardened archive & stress test suite:** Added 3-layer automated tests covering 80-step archive offset invariants, crash/rollback safety, concurrency, large notes (up to 500 KB), and 500-note vault scaling (`npm run test:stress`).
+            - **Obsidian Canvas (`.canvas`) support:** Full version history, auto-backup, SHA-256 deduplication, hybrid archiving, rename/delete tracking, file explorer badges, and `.canvas` export for your Obsidian Canvas maps (configurable in **Settings → Metin Giti**).
+            - **Inline Canvas Map Diff Overlay:** Compare any saved version directly on the live Canvas tab without switching views — featuring a docked top summary bar, green added cards, orange modified cards, optional purple position-change highlights, and keyboard navigation (`Esc`).
+            - **Single-card word-diff & one-click recovery:** Click the diff button in Obsidian's card toolbar (`.canvas-menu`) on any modified card to inspect word-level changes and **Revert to old text** for that card alone, or click **Restore card** on red dashed ghost cards to bring back deleted cards and their connections (with an automatic safety backup if unsaved).
+            - **Documentation & test hardening:** Updated English and Turkish READMEs with full-width Canvas showcase screenshots and expanded the automated test suite to **116** unit/integration tests plus **5** performance stress benchmarks (500-node Canvas diff averaging ~2.6 ms).
 
             ## Türkçe
-            - **Yenilenen README ve tam genişlikte ekran görüntüleri:** Türkçe ve İngilizce README dosyaları, yeni Zaman Çizelgesi ve Yan Yana Karşılaştırma görünümlerinin tam genişlikte yüksek çözünürlüklü ekran görüntüleriyle güncellendi.
-            - **Güçlendirilmiş arşiv ve stres test paketi:** 80 adımlık arşiv ofset bütünlüğü, çökme/rollback güvenliği, eşzamanlılık, büyük notlar (500 KB'a kadar) ve 500 notluk kasa ölçeğini doğrulayan 3 katmanlı test altyapısı (`npm run test:stress`) eklendi.
+            - **Obsidian Canvas (`.canvas`) desteği:** Obsidian Canvas zihin haritalarınız için tam sürüm geçmişi, otomatik yedekleme, SHA-256 tekrar önleme, hibrit arşivleme, yeniden adlandırma/silme takibi, dosya gezgini rozetleri ve `.canvas` dışa aktarma (**Ayarlar → Metin Giti** üzerinden açılıp kapatılabilir).
+            - **Harita İçi Canvas Karşılaştırma:** Ayrı bir ekrana geçmeden seçtiğiniz sürümü doğrudan açık Canvas üzerinde karşılaştırın — üste sabitlenen özet çubuğu, yeşil eklenen kartlar, turuncu değişen kartlar, isteğe bağlı mor konum değişikliği vurguları ve klavye kısayolları (`Esc`).
+            - **Tek kart kelime farkı ve tek tıkla geri alma:** Değişen kartlarda Obsidian'ın kart araç çubuğundaki (`.canvas-menu`) fark butonuna tıklayıp eski/yeni metni kelime vurgularıyla görün ve yalnızca o kartı **Eski metne döndür** ile geri alın; silinen kırmızı kesikli hayalet kartları tek tıkla **Geri Ekle** butonuyla bağlantılarıyla birlikte haritaya geri getirin (kaydedilmemiş değişiklik varsa önce sessiz güvenlik yedeği alınır).
+            - **Dokümantasyon ve test güçlendirmesi:** Türkçe ve İngilizce README dosyaları tam genişlikte Canvas görselleriyle güncellendi; otomatik test paketi **116** birim/entegrasyon testi ve **5** performans stres testine (500 düğümlü Canvas diff ortalama ~2.6 ms) çıkarıldı.
           files: |
             main.js
             manifest.json

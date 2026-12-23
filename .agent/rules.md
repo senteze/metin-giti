@@ -27,10 +27,25 @@ Quick-reference rules for AI agents working in this repository. Follow these wit
 - **Cleanup**: Register all workspace/vault/DOM events and intervals with `this.register*` helpers (or clean them up in `onunload()` / `destroy()`).
 - **Keep `src/main.ts` focused**: Delegate storage, diff, backup, and UI logic to dedicated modules (see [architecture.md](architecture.md)).
 
-## 4. Verification before handoff
-Run and verify both commands succeed with zero errors before finishing:
+## 4. Git, branch, merge & release workflow
+- **Default branch is `master`**: This repo uses `master` (not `main`). Always verify `git branch -a` and `git status -sb` before any Git operation.
+- **No unsolicited Git writes**: Never run `git commit`, `git merge`, `git push`, or `git tag` unless explicitly instructed by the user.
+- **Clean merge procedure (when the user asks to merge/push)**:
+  1. Ensure all changes are committed on the active branch and verified (`npm test`, `npm run test:stress`, `npm run lint`, `npm run build`).
+  2. Switch to `master` (`git checkout master`) and merge cleanly (`git merge --ff-only <branch>` when linear; otherwise resolve conflicts cleanly and re-run checks).
+  3. Delete merged temporary branches immediately (`git branch -d <branch>`, plus `git push origin --delete <branch>` if it was ever pushed to remote) and prune any temporary git worktrees (`git worktree remove <path>`).
+  4. Push `master` (`git push origin master`) and confirm with `git status -sb` and `git branch -a` that no stray branches or worktrees remain.
+- **Release discipline**:
+  - Never bump version numbers or create tags unless the user explicitly asks to cut a release.
+  - When releasing, update `manifest.json`, `package.json`, `versions.json` (mapping `<version> -> minAppVersion`), and `.github/workflows/release.yml` release notes if applicable.
+  - Release tags must match `manifest.json` **without** a leading `v` (e.g. `1.1.4`, never `v1.1.4`) so Obsidian's community plugin scanner matches the release assets (`main.js`, `manifest.json`, `styles.css`).
+
+## 5. Verification before handoff
+Run and verify all checks succeed with zero errors before finishing:
 ```bash
+npm test
+npm run test:stress
 npm run lint
 npm run build
 ```
-Check `git status` to confirm no unintended files or commits were created.
+Check `git status -sb` to confirm no unintended files, stray branches, or unsolicited commits were created.
